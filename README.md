@@ -124,6 +124,18 @@ This fork also builds and runs on macOS arm64. What differs from Linux:
 
 Build outputs (`work/rootfs/image/root.tar`, `data.tar`, `manifest.txt`) and the boot images stay untracked.
 
+## Manager app (macOS)
+
+`manager/ios6_manager.py` is a small Tk app in the style of Skeuse Manager (Python 3, standard library only). It asks which iOS version to put on the phone, then walks through Prepare / Build / DFU / Flash / Boot with the same five-step sidebar, a DFU wizard with the Power + Home countdown, and a live log.
+
+```sh
+python3 manager/ios6_manager.py
+```
+
+- **Boot my phone** runs `./boot-ios6.sh full`.
+- **Set up my phone (erases it)** runs `./prepare.sh`, `build-iboot.sh`, `build-kernel.sh`, `build-rootfs.sh`, the read-only storage check (`boot-ssh.sh check`, `disk-check.sh`), then the two `boot-ssh.sh install` + `flash-ios6.sh` passes, and finally boots iOS 6.
+- `Settings` shows the project folder, Legacy iOS Kit path and build output locations; the `Show details` link reveals the log.
+
 ## Credits
 
 - [KiwiOnGit/Skeuse](https://github.com/KiwiOnGit/Skeuse): the original port, kernel patches, overlay and tools

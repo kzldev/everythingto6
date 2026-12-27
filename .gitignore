@@ -5,6 +5,7 @@
 !/LICENSE
 !/*.sh
 !/tools/
+!/manager/
 !/ramdisk/
 !/device/
 !/probe/

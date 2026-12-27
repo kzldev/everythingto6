@@ -3,7 +3,7 @@
 # does not load with software rendering; without the fix touch dies after the screen has been locked.
 S=$(cd "$(dirname "$0")" && pwd); . "$S/../tools/platform.sh"; set -euo pipefail; cd "$S/.."; T=third_party/Skeuse/tools; B=$TB; SDK=$(ls -d "$TH"/sdks/iPhoneOS*.sdk | sort -V | head -1); D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 "$B/clang" -target armv7s-apple-ios6.0 -isysroot "$SDK" -O1 -fno-stack-protector -w -c $T/skeuse_mtpower.c -o "$D/t.o"
-"$B/ld" -arch armv7s -dylib -ios_version_min 6.0 -install_name /usr/lib/libA5sTouch.dylib -undefined dynamic_lookup -o "$1" "$D/t.o" $T/ondevice/tbd/{CoreFoundation,IOKit,libSystem}.tbd
+"$B/ld" -arch armv7s -dylib -ios_version_min 6.0 -install_name /usr/lib/libA5sTouch.dylib -undefined dynamic_lookup -not_for_dyld_shared_cache -o "$1" "$D/t.o" $T/ondevice/tbd/{CoreFoundation,IOKit,libSystem}.tbd
 "$B/ldid" -S "$1"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /dev/null -subj "/CN=Installed from your computer" -days 9000 -outform DER -out "$D/c.der"
 { echo "static const unsigned char a5s_cert[] = {"; od -An -v -tx1 "$D/c.der" | sed 's/ \([0-9a-f][0-9a-f]\)/0x\1,/g'; echo "};"; } > "$D/a5s_cert.h"
