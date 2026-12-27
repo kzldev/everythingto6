@@ -84,6 +84,32 @@ Bước không quay lui: nếu ghi NVRAM làm mất khả năng DFU (hiếm) ho�
 - Tối thiểu cần: SHSH blobs iOS 12.5.x (hoặc 10.3.3) cho máy này, chấp nhận mất toàn bộ dữ liệu iOS 6 hiện tại, và một lần ERASE.
 - Trước khi ERASE phải trả lời được bằng thực nghiệm câu hỏi số 4 ở trên: iBoot A7 có đọc `boot-partition` hay không.
 
+## 10. Đọc fork Olsro/Legacy-iOS-Kit: có untether được 5s không?
+
+Nguồn: tarball `Olsro/Legacy-iOS-Kit@main` (2026-11-29), bung ở `~/.capy/work/olsro-lik`.
+**Kết luận: không.** Fork không chứa cơ chế nào bỏ được bước pwnDFU trên A7.
+
+- "Untether" trong `restore.sh` chỉ là untether **jailbreak 32-bit** (`aquila_4/6/7`,
+  `everuntether`, `daibutsu`, `g1lbertJB`, `greenpois0n`) chép vào rootfs sau khi dfu-boot;
+  là hook mức launchd, không phải bỏ chữ ký boot. Không có payload arm64/iOS 6.
+- `olsn0w` (iOS 5–8) nhắm A5/A6 32-bit (4S, 5, iPad 3/4, touch 5…). Danh sách "restoring
+  tethered" trong README không có iPhone 5s; 5s chỉ có hạ 10.3.3 (OTA signed), restore
+  bằng SHSH và SSH ramdisk.
+- Dualboot duy nhất trong fork là **FourThree Utility** (iPad 2 → iOS 4.3.x), 32-bit, dựa
+  trên LLB/kernelcache 6.1.3 đã patch + app cài trên iOS 6. Không có bản tương đương A7.
+- "Boot relay" của olsn0w (`resources/olsn0w/bootchain.py`, `a5_loader.py`) là chuỗi
+  iBSS/iBEC patch trong bộ nhớ, vẫn phải pwnDFU mỗi lần boot; `kloader` chỉ chạy sau khi
+  đã vào được hệ thống (32-bit).
+- Với 5s, boot vẫn là checkm8 qua USB (`gaster pwn` → iBSS → iBEC → kernel, xem
+  `boot-ios6.sh`). BootROM là ROM nên không có gì ghi xuống NAND để khỏi pwn lại; fork
+  còn ghi nhận tỉ lệ pwn A7 thấp — khớp với số đo của station.
+- "Xoá phân vùng, chỉ còn iOS 6" chỉ là thay toàn bộ NAND, tức Pass 1/2 mình đã chạy;
+  không đổi cơ chế xác minh của BootROM/iBoot.
+
+Muốn untether thật cần: bootrom exploit ghi được NAND (không có cho A7), hoặc iOS 6.1.4
+được Apple ký cho 5s (chưa từng), hoặc SHSH có SEP/BB khớp (iOS 6 có trước A7 nên không
+tồn tại). Fork không mở thêm hướng nào.
+
 ## Nguồn tham khảo
 
 - [MatthewPierson/Divise](https://github.com/MatthewPierson/Divise)
