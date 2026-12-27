@@ -45,9 +45,9 @@ DEVICES = [
     {"key": "ipod6", "glyph": "iPod", "name": "iPod touch 6", "model": "iPod7,1 / n102ap", "ios": "iOS 6.1.4",
      "source": "n0ir", "power": "top"},
     {"key": "legacykit", "glyph": "LKit", "name": "Legacy iOS Kit", "model": "Olsro fork · dualboot",
-     "ios": "Erases the partition · boots iOS 6 only", "source": "lik", "power": "top"},
+     "ios": "Erases the partition · boots iOS 6 only", "source": "lik", "power": "top", "disabled": True},
     {"key": "legacykitup", "glyph": "LKit", "name": "Legacy iOS Kit", "model": "LukeZGD upstream",
-     "ios": "Restore · SHSH · SSH ramdisk · Jailbreak", "source": "likup", "power": "top"},
+     "ios": "Restore · SHSH · SSH ramdisk · Jailbreak", "source": "likup", "power": "top", "disabled": True},
 ]
 DEV_BY_KEY = {d["key"]: d for d in DEVICES}
 STEP_KEYS = ["prepare", "build", "dfu", "flash", "boot"]
@@ -151,6 +151,11 @@ STR = {
         "setting_up": "Setting up iOS 6", "setting_up_sub": "Builds the image, then writes it to the device. Everything on it is erased.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
         "boot_exit": "boot finished, exit {rc}", "exit_code": "Finished, exit {rc}",
+        "back_devices": "Change device",
+        "boot_done_title": "iOS 6 is up",
+        "boot_done_text": "{device} booted iOS 6 successfully. Touch works; enjoy.",
+        "boot_fail_title": "Boot failed",
+        "boot_fail_text": "The boot did not finish. Check the log, put the device back in DFU mode and try again.",
         "erase_title": "Erase this {device}?",
         "erase_text": "Installing iOS 6 erases everything on the {device}: iOS, data and partitions. "
                       "Back up anything important first. Continue?",
@@ -277,6 +282,11 @@ STR = {
         "setting_up": "Đang cài iOS 6", "setting_up_sub": "Build ảnh rồi ghi vào thiết bị. Mọi dữ liệu trên thiết bị sẽ bị xoá.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
         "boot_exit": "boot xong, mã thoát {rc}", "exit_code": "Xong, mã thoát {rc}",
+        "back_devices": "Chọn máy khác",
+        "boot_done_title": "iOS 6 đã lên",
+        "boot_done_text": "{device} đã boot iOS 6 thành công. Cảm ứng chạy rồi nhé.",
+        "boot_fail_title": "Boot thất bại",
+        "boot_fail_text": "Boot chưa xong. Xem log, đưa máy về DFU rồi thử lại.",
         "erase_title": "Xoá {device} này?",
         "erase_text": "Cài iOS 6 sẽ xoá mọi thứ trên {device}: iOS, dữ liệu và phân vùng. Hãy sao lưu dữ liệu quan trọng trước. Tiếp tục?",
         "erase_ok": "Xoá và cài",
@@ -708,6 +718,8 @@ class App(tk.Tk):
         self.plate_name.pack(fill="x")
         self.plate_src = tk.Label(ptxt, text="", font=_font(10), bg=SIDE_CARD, fg=SIDE_MUTED, anchor="w")
         self.plate_src.pack(fill="x")
+        ttk.Button(side, text=self.T("back_devices"), style="Quiet.TButton",
+                   command=self._show_picker).pack(fill="x", padx=24, pady=(10, 0))
 
         self.steps_cv = tk.Canvas(side, bg=SIDE, highlightthickness=0, width=300)
         self.steps_cv.pack(fill="both", expand=True, pady=(18, 10))
@@ -812,36 +824,48 @@ class App(tk.Tk):
             self._bind_click(ch, fn)
 
     def _device_card(self, parent, dev):
-        card = tk.Frame(parent, bg=CARD, highlightbackground=LINE, highlightthickness=1, padx=12, pady=9, cursor="hand2")
+        off = bool(dev.get("disabled"))
+        fg_title = "#9aa1b3" if off else INK
+        fg_sub = "#a8aebd" if off else MUTED
+        fg_ios = "#9aa1b3" if off else ACCENT_TEXT
+        card = tk.Frame(parent, bg=CARD, highlightbackground=LINE, highlightthickness=1, padx=12, pady=9,
+                        cursor="arrow" if off else "hand2")
         top = tk.Frame(card, bg=CARD)
         top.pack(fill="x")
         tile = tk.Canvas(top, width=48, height=58, bg=CARD, highlightthickness=0)
         tile.pack(side="left")
         self._draw_device_tile(tile, dev)
+        if off:
+            tile.create_rectangle(0, 0, 48, 58, fill=CARD, outline=CARD, stipple="gray50")
         txt = tk.Frame(top, bg=CARD)
         txt.pack(side="left", padx=(14, 0), fill="x", expand=True)
-        tk.Label(txt, text=dev["name"], font=_font(16, "bold"), bg=CARD, fg=INK, anchor="w", justify="left", wraplength=185).pack(fill="x")
+        tk.Label(txt, text=dev["name"], font=_font(16, "bold"), bg=CARD, fg=fg_title, anchor="w", justify="left", wraplength=185).pack(fill="x")
         model_text = dev["model"] + (" · " + self.T("experimental") if dev.get("experimental") else "")
-        tk.Label(txt, text=model_text, font=_font(11), bg=CARD, fg=MUTED, anchor="w", justify="left", wraplength=185).pack(fill="x", pady=(1, 0))
-        tk.Label(txt, text=dev["ios"], font=_font(12, "bold"), bg=CARD, fg=ACCENT_TEXT, anchor="w", justify="left", wraplength=185).pack(fill="x", pady=(4, 0))
+        tk.Label(txt, text=model_text, font=_font(11), bg=CARD, fg=fg_sub, anchor="w", justify="left", wraplength=185).pack(fill="x", pady=(1, 0))
+        tk.Label(txt, text=dev["ios"], font=_font(12, "bold"), bg=CARD, fg=fg_ios, anchor="w", justify="left", wraplength=185).pack(fill="x", pady=(4, 0))
 
         blurb_key = "blurb_" + dev["source"] if dev["source"] in ("lik", "likup") else "blurb_" + dev["key"]
-        blurb = tk.Label(card, text=self.T(blurb_key), font=_font(11), bg=CARD, fg=MUTED,
+        blurb = tk.Label(card, text=self.T(blurb_key), font=_font(11), bg=CARD, fg=fg_sub,
                          anchor="w", justify="left", wraplength=200)
         blurb.pack(fill="x", pady=(6, 0))
 
         bottom = tk.Frame(card, bg=CARD)
         bottom.pack(fill="x", pady=(7, 0))
-        tk.Label(bottom, text=self.T("src_" + dev["source"]), font=_font(10, "bold"), bg=SRC_BG[dev["source"]],
-                 fg=SRC_FG[dev["source"]], padx=8, pady=2).pack(side="left")
-        ttk.Button(bottom, text=self.T("select"), style="Card.TButton",
-                   command=lambda k=dev["key"]: self._choose(k)).pack(side="right")
+        tk.Label(bottom, text=self.T("src_" + dev["source"]), font=_font(10, "bold"),
+                 bg="#eef0f5" if off else SRC_BG[dev["source"]],
+                 fg="#9aa1b3" if off else SRC_FG[dev["source"]], padx=8, pady=2).pack(side="left")
+        btn = ttk.Button(bottom, text=self.T("select"), style="Card.TButton",
+                         command=lambda k=dev["key"]: self._choose(k))
+        if off:
+            btn.state(["disabled"])
+        btn.pack(side="right")
 
-        def hover(on):
-            card.config(highlightbackground=ACCENT if on else LINE)
-        card.bind("<Enter>", lambda e: hover(True))
-        card.bind("<Leave>", lambda e: hover(False))
-        self._bind_click(card, lambda k=dev["key"]: self._choose(k))
+        if not off:
+            def hover(on):
+                card.config(highlightbackground=ACCENT if on else LINE)
+            card.bind("<Enter>", lambda e: hover(True))
+            card.bind("<Leave>", lambda e: hover(False))
+            self._bind_click(card, lambda k=dev["key"]: self._choose(k))
         return card
 
     def _build_picker(self):
@@ -978,6 +1002,18 @@ class App(tk.Tk):
         self.side.pack(side="left", fill="y")
         self.main_frame.pack(side="left", fill="both", expand=True)
         self._hidden = False
+
+    def _show_picker(self):
+        self._stop()
+        self.picker.place(x=0, y=0, relwidth=1, relheight=1)
+        self.picker.lift()
+
+    def _boot_popup(self, ok):
+        T = self.T
+        d = Dialog(self, T("boot_done_title") if ok else T("boot_fail_title"), 440)
+        d.text(T("boot_done_text" if ok else "boot_fail_text", device=self.dev["name"]))
+        d.buttons([("OK", True, True)])
+        d.show()
 
     # ------------------------------------------------------------ device pages
     def _choose(self, key):
@@ -1300,6 +1336,8 @@ class App(tk.Tk):
                     self.btn_main.config(state="normal")
                     self.btn_boot.config(state="normal")
                     self.btn_stop.config(state="normal")
+                elif kind == "boot_popup":
+                    self._boot_popup(bool(val))
                 elif kind == "lik_detect":
                     self._lik_detect_done(val)
                 elif kind == "lik_vers":
@@ -1411,6 +1449,7 @@ class App(tk.Tk):
             rc = self._spawn(["./boot-ios6.sh", "full"])
             self._log(self.T("boot_exit", rc=rc))
             self.q.put(("done", rc))
+            self.q.put(("boot_popup", rc == 0))
         self._start_job(job)
 
     def _setup(self):
@@ -1445,8 +1484,9 @@ class App(tk.Tk):
             self.q.put(("step", 4))
             if not self._ask_dfu():
                 return
-            self._spawn(["./boot-ios6.sh", "full"])
-            self.q.put(("done", 0))
+            rc = self._spawn(["./boot-ios6.sh", "full"])
+            self.q.put(("done", rc))
+            self.q.put(("boot_popup", rc == 0))
         self._start_job(job)
 
     # ------------------------------------------------------------ upstream flows
@@ -1459,7 +1499,7 @@ class App(tk.Tk):
             return ["./tools/skeuse.sh", "install", key, "--ios", ios, "--yes"]
         return ["./tools/skeuse.sh", command, key, *extra]
 
-    def _run_upstream(self, title_key, cmd, initial_step=0, n0ir_kind=False, lik_kind=False):
+    def _run_upstream(self, title_key, cmd, initial_step=0, n0ir_kind=False, lik_kind=False, popup=False):
         if self.picker.winfo_ismapped() or self.settings.winfo_ismapped():
             self._restore_main()
         self.card.pack_forget()
@@ -1516,6 +1556,8 @@ class App(tk.Tk):
             else:
                 self._log(self.T("exit_code", rc=rc))
             self.q.put(("done", rc))
+            if popup:
+                self.q.put(("boot_popup", rc == 0))
         self._start_job(job)
 
     def _skeuse_install(self):
@@ -1524,7 +1566,7 @@ class App(tk.Tk):
         self._run_upstream("setting_up", self._skeuse_cmd("install", self.dev["key"]), 0)
 
     def _skeuse_boot(self):
-        self._run_upstream("starting", self._skeuse_cmd("boot", self.dev["key"]), 4)
+        self._run_upstream("starting", self._skeuse_cmd("boot", self.dev["key"]), 4, popup=True)
 
     def _skeuse_update(self):
         self._run_upstream("step_update_phone", self._skeuse_cmd("update", self.dev["key"]), 0)
@@ -1535,7 +1577,7 @@ class App(tk.Tk):
         self._run_upstream("setting_up", ["./tools/n0ir.sh", "install", "--erase", "--yes"], 0, n0ir_kind=True)
 
     def _n0ir_boot(self):
-        self._run_upstream("starting", ["./tools/n0ir.sh", "boot"], 4)
+        self._run_upstream("starting", ["./tools/n0ir.sh", "boot"], 4, popup=True)
 
     def _kit_dir(self):
         return legacy_kit_upstream_dir() if self.dev["source"] == "likup" else legacy_kit_dir()

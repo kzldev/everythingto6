@@ -60,7 +60,7 @@ python3 manager/ios6_manager.py
 - **iPhone 5s**: **Boot my phone** runs `./boot-ios6.sh full`; **Set up my phone** runs prepare, build, storage check, both flash passes and boot.
 - **iPhone SE / 6s / 6s Plus**: the manager calls `tools/skeuse.sh`, a headless wrapper over Skeuse Manager's own install, boot, check and update pipelines. **Set up my phone** runs Skeuse Manager's install (hacktivation, erases the phone); **Boot my phone** tethers it; one-step buttons run doctor, build the system, check activation, update in place and boot.
 - **iPod touch 6**: the manager calls `tools/n0ir.sh`, a wrapper around n0ir's CLI (`install --erase --yes`, `boot`, `prepare`, `doctor`, `info`, `jailbreak`).
-- **Legacy iOS Kit (both sources)**: the manager has two cards:
+- **Legacy iOS Kit (both sources)**: the manager has two cards, currently greyed out (disabled) for now:
   - **Olsro fork (dualboot)** calls `tools/legacy-ios-kit.sh` — the fork erases the partition, leaves a single iOS 6 target and boots only into iOS 6.
   - **LukeZGD upstream** calls `tools/legacy-ios-kit-upstream.sh` — the original kit.
   Both use the same headless driver (`tools/lik_cli.py`) over the kit's own `restore.sh` in `--old-menu` mode. Buttons: **Restore with SHSH** (pick IPSW + SHSH blob), **Boot SSH ramdisk** (`--sshrd`), **Save SHSH blobs**, **Jailbreak device** (menu option, 32-bit devices), **Update kit** (`git pull`) and doctor.
