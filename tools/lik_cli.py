@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Headless driver over Legacy iOS Kit's restore.sh (old-menu mode, via a pty).
 
+Works with both Olsro's fork (https://github.com/Olsro/Legacy-iOS-Kit) and
+LukeZGD's upstream (https://github.com/LukeZGD/Legacy-iOS-Kit).
+
 Commits: doctor, update, restore (SHSH blobs), sshrd, jailbreak, shsh.
 Emits log lines plus @@step / @@progress / @@result markers for the iOS 6 Manager.
 """
@@ -21,7 +24,10 @@ PAUSE = "Press Enter/Return to continue"
 
 
 def emit(s):
-    print(str(s), flush=True)
+    try:
+        print(str(s), flush=True)
+    except BrokenPipeError:
+        raise SystemExit(0)
 
 
 def marker(kind, value=""):
@@ -54,7 +60,8 @@ def blobs_for(kit, device=None):
 def cmd_doctor(kit, a):
     restore_sh = os.path.join(kit, "restore.sh")
     ok = os.path.isfile(restore_sh)
-    emit(f"Legacy iOS Kit: {kit}")
+    flavor = "Olsro fork, dualboot" if "Olsro" in a.repo else "LukeZGD upstream"
+    emit(f"Legacy iOS Kit ({flavor}): {kit}")
     emit(f"restore.sh: {'found' if ok else 'missing'}")
     if ok:
         r = git(kit, "rev-parse", "--short", "HEAD")
@@ -81,7 +88,7 @@ def cmd_update(kit, a):
     marker("headline", "Updating Legacy iOS Kit|Fetching the latest restore.sh and resources.")
     if not os.path.isdir(kit):
         os.makedirs(os.path.dirname(os.path.abspath(kit)) or ".", exist_ok=True)
-        r = subprocess.run(["git", "clone", "--depth", "1", "https://github.com/LukeZGD/Legacy-iOS-Kit", kit])
+        r = subprocess.run(["git", "clone", "--depth", "1", a.repo, kit])
         if r.returncode != 0:
             marker("result", "error")
             return 1
@@ -434,6 +441,7 @@ def cmd_shsh(kit, a):
 def main():
     ap = argparse.ArgumentParser(prog="legacy_ios_kit")
     ap.add_argument("--dir", default=find_kit())
+    ap.add_argument("--repo", default="https://github.com/Olsro/Legacy-iOS-Kit")
     ap.add_argument("--script", default=None, help=argparse.SUPPRESS)
     ap.add_argument("command", choices=("doctor", "update", "restore", "sshrd", "jailbreak", "shsh"))
     ap.add_argument("--device", default=os.environ.get("LIK_DEVICE", "iPhone6,1"))
