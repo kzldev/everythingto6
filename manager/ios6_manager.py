@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """iOS 6 Manager - sets up and boots iOS 6.1.4 on the iPhone 5s (iPhone6,1).
-Standard-library Tk, same look as Skeuse Manager: light cards, dark steps sidebar, blue accent."""
+Standard-library Tk, same look as Skeuse Manager: light cards, dark steps sidebar, blue accent.
+English and Vietnamese."""
 import os
 import queue
 import subprocess
@@ -13,19 +14,107 @@ APP_NAME = "iOS 6 Manager"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.environ.get("KIT", os.path.expanduser("~/Legacy-iOS-Kit"))
 IRECOVERY = os.path.join(KIT, "bin", "macos", "irecovery") if sys.platform == "darwin" else os.path.join(KIT, "bin", "linux", "x86_64", "irecovery")
+LANG_FILE = os.path.join(os.path.expanduser("~"), ".ios6_manager_lang")
 
 BG, CARD, SIDE = "#f4f5f8", "#ffffff", "#1d2029"
 INK, MUTED, LINE = "#1c2030", "#6b7184", "#e3e6ee"
 ACCENT, OK, WARN = "#3d7cf5", "#27ae60", "#e5484d"
 SIDE_INK, SIDE_MUTED = "#f2f4fa", "#8b92a8"
 
-STEPS = [
-    ("prepare", "Prepare", "Firmware and boot files"),
-    ("build", "Build", "iOS 6 rootfs and flash image"),
-    ("dfu", "DFU mode", "Put the phone in DFU"),
-    ("flash", "Flash", "Writes iOS 6 to the phone"),
-    ("boot", "Boot", "Starts iOS 6 from flash"),
-]
+STEP_KEYS = ["prepare", "build", "dfu", "flash", "boot"]
+
+STR = {
+    "en": {
+        "settings": "Settings", "close": "Close", "select": "Select",
+        "pick_title": "Which iOS version would you like?",
+        "pick_sub": "Pick the version to put on your iPhone 5s, or to start one you installed before.",
+        "pick_blurb": "The classic look, on Apple's A7.",
+        "pick_note": "Tethered: every cold boot needs this computer and DFU mode.",
+        "settings_sub": "Where things live. Nothing here is required to change.",
+        "project_folder": "Project folder", "build_output": "Build output", "boot_images": "Boot images",
+        "iphone_only": "iPhone 5s (iPhone6,1, n51ap) only", "open_folder": "Open project folder",
+        "language": "Language",
+        "step_prepare": "Prepare", "step_prepare_d": "Firmware and boot files",
+        "step_build": "Build", "step_build_d": "iOS 6 rootfs and flash image",
+        "step_dfu": "DFU mode", "step_dfu_d": "Put the phone in DFU",
+        "step_flash": "Flash", "step_flash_d": "Writes iOS 6 to the phone",
+        "step_boot": "Boot", "step_boot_d": "Starts iOS 6 from flash",
+        "ready": "READY", "first_time": "FIRST TIME",
+        "home_title": "iOS 6.1.4 on your iPhone 5s",
+        "home_sub_ready": "Plug in the phone, put it in DFU mode and press Boot my phone.",
+        "home_sub_first": "Press Set up my phone to build iOS 6 and write it to the phone. This erases the phone.",
+        "boot_files": "Boot files", "built": "built", "not_built": "not built yet",
+        "phone": "Phone", "mode": "Mode", "mode_value": "tethered: every cold boot needs DFU",
+        "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "stop": "Stop",
+        "one_step": "One step at a time", "one_step_lbl": "ONE STEP",
+        "step_check": "Check storage (read-only)", "step_flash_one": "Flash iOS 6 (one pass)", "step_update": "Update tools",
+        "btn_prepare": "Prepare", "btn_iboot": "Build iBoot", "btn_kernel": "Build kernel", "btn_rootfs": "Build rootfs",
+        "btn_check": "Check storage", "btn_flash": "Flash (one pass)", "btn_boot": "Boot iOS 6", "btn_update": "Update tools",
+        "runs": "Runs ", "show_details": "Show details ▸", "hide_details": "Hide details ▾",
+        "starting": "Starting iOS 6", "starting_sub": "Put the phone in DFU mode, then the computer sends the boot chain.",
+        "setting_up": "Setting up iOS 6", "setting_up_sub": "Builds the image, then writes it to the phone. Everything on the phone is erased.",
+        "writing": "Writing the phone, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
+        "boot_exit": "boot finished, exit {rc}",
+        "dfu_title": "Put your iPhone 5s into DFU mode",
+        "dfu_intro": "1. Connect the iPhone 5s to this computer with a USB cable (a USB-A cable works best in DFU).\n"
+                     "2. Turn the phone completely off.\n"
+                     "3. Find the Power button (top) and the round HOME button.\n\n"
+                     "Press Start, then follow the countdown.",
+        "start": "Start", "cancel": "Cancel", "start_over": "Start over", "try_again": "Try again",
+        "dfu_p1": "Hold the Power button", "dfu_p1h": "Keep holding it.",
+        "dfu_p2": "Keep holding Power and also press and hold HOME", "dfu_p2h": "Hold both buttons together.",
+        "dfu_p3": "Let go of Power, keep holding HOME", "dfu_p3h": "Keep holding the Home button.",
+        "dfu_release": "Release the Home button", "dfu_checking": "Checking for the phone...",
+        "dfu_fail": "The phone did not enter DFU mode. This is common on the first try: if you see the Apple logo, "
+                    "the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
+        "lang_switch": "Tiếng Việt",
+    },
+    "vi": {
+        "settings": "Cài đặt", "close": "Đóng", "select": "Chọn",
+        "pick_title": "Bạn muốn cài phiên bản iOS nào?",
+        "pick_sub": "Chọn phiên bản để cài lên iPhone 5s, hoặc để khởi động bản đã cài trước đó.",
+        "pick_blurb": "Giao diện cổ điển, trên chip A7 của Apple.",
+        "pick_note": "Tethered: mỗi lần bật nguội cần máy tính này và chế độ DFU.",
+        "settings_sub": "Vị trí các file. Không cần thay đổi gì ở đây.",
+        "project_folder": "Thư mục dự án", "build_output": "Thư mục build", "boot_images": "Ảnh boot",
+        "iphone_only": "Chỉ iPhone 5s (iPhone6,1 / n51ap)", "open_folder": "Mở thư mục dự án",
+        "language": "Ngôn ngữ",
+        "step_prepare": "Chuẩn bị", "step_prepare_d": "Firmware và file boot",
+        "step_build": "Build", "step_build_d": "rootfs iOS 6 và ảnh flash",
+        "step_dfu": "DFU mode", "step_dfu_d": "Đưa máy vào DFU",
+        "step_flash": "Flash", "step_flash_d": "Ghi iOS 6 vào máy",
+        "step_boot": "Boot", "step_boot_d": "Khởi động iOS 6 từ flash",
+        "ready": "SẴN SÀNG", "first_time": "LẦN ĐẦU",
+        "home_title": "iOS 6.1.4 trên iPhone 5s của bạn",
+        "home_sub_ready": "Cắm điện thoại, đưa vào DFU rồi bấm Boot my phone.",
+        "home_sub_first": "Bấm Set up my phone để build iOS 6 và ghi vào máy. Thao tác này xoá toàn bộ điện thoại.",
+        "boot_files": "File boot", "built": "đã build", "not_built": "chưa build",
+        "phone": "Điện thoại", "mode": "Chế độ", "mode_value": "tethered: mỗi lần bật nguội cần DFU",
+        "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "stop": "Dừng",
+        "one_step": "Từng bước một", "one_step_lbl": "TỪNG BƯỚC",
+        "step_check": "Kiểm tra bộ nhớ (chỉ đọc)", "step_flash_one": "Flash iOS 6 (một lượt)", "step_update": "Cập nhật công cụ",
+        "btn_prepare": "Chuẩn bị", "btn_iboot": "Build iBoot", "btn_kernel": "Build kernel", "btn_rootfs": "Build rootfs",
+        "btn_check": "Kiểm tra bộ nhớ", "btn_flash": "Flash (một lượt)", "btn_boot": "Boot iOS 6", "btn_update": "Cập nhật công cụ",
+        "runs": "Chạy ", "show_details": "Hiện chi tiết ▸", "hide_details": "Ẩn chi tiết ▾",
+        "starting": "Đang khởi động iOS 6", "starting_sub": "Đưa máy vào DFU, sau đó máy tính gửi chuỗi boot.",
+        "setting_up": "Đang cài iOS 6", "setting_up_sub": "Build ảnh rồi ghi vào máy. Mọi dữ liệu trên máy sẽ bị xoá.",
+        "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
+        "boot_exit": "boot xong, mã thoát {rc}",
+        "dfu_title": "Đưa iPhone 5s vào chế độ DFU",
+        "dfu_intro": "1. Cắm iPhone 5s vào máy tính bằng cáp USB (cáp USB-A vào DFU ổn định nhất).\n"
+                     "2. Tắt hẳn điện thoại.\n"
+                     "3. Tìm nút Power (cạnh trên) và nút HOME (nút tròn).\n\n"
+                     "Bấm Bắt đầu rồi làm theo đếm ngược.",
+        "start": "Bắt đầu", "cancel": "Huỷ", "start_over": "Làm lại", "try_again": "Thử lại",
+        "dfu_p1": "Giữ nút Power", "dfu_p1h": "Tiếp tục giữ.",
+        "dfu_p2": "Giữ Power, đồng thời nhấn và giữ nút HOME", "dfu_p2h": "Giữ cả hai nút cùng lúc.",
+        "dfu_p3": "Thả nút Power, vẫn giữ nút HOME", "dfu_p3h": "Tiếp tục giữ nút Home.",
+        "dfu_release": "Thả nút Home", "dfu_checking": "Đang tìm điện thoại...",
+        "dfu_fail": "Điện thoại chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; "
+                    "nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
+        "lang_switch": "English",
+    },
+}
 
 
 def _font(size, weight="normal"):
@@ -34,6 +123,14 @@ def _font(size, weight="normal"):
 
 def _run(cmd, **kw):
     return subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, **kw)
+
+
+def _load_lang():
+    try:
+        l = open(LANG_FILE).read().strip()
+        return l if l in STR else "en"
+    except Exception:
+        return "en"
 
 
 def device_mode():
@@ -95,16 +192,11 @@ class Dialog(tk.Toplevel):
 class DfuWizard(Dialog):
     """The user's DFU timing on the iPhone 5s: Power 3 s, Power+Home 10 s, release Power, keep Home 10 s."""
 
-    PHASES = [(3, "Hold the Power button", "Keep holding it."),
-              (10, "Keep holding Power and also press and hold HOME", "Hold both buttons together."),
-              (10, "Let go of Power, keep holding HOME", "Keep holding the Home button.")]
-
     def __init__(self, app):
-        super().__init__(app, "Put your iPhone 5s into DFU mode", 500)
-        self.text("1. Connect the iPhone 5s to this computer with a USB cable (a USB-A cable works best in DFU).\n"
-                  "2. Turn the phone completely off.\n"
-                  "3. Find the Power button (top) and the round HOME button.\n\n"
-                  "Press Start, then follow the countdown.")
+        T = app.T
+        super().__init__(app, T("dfu_title"), 500)
+        self.text(T("dfu_intro"))
+        self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.cv = tk.Canvas(self.body, width=180, height=180, bg=CARD, highlightthickness=0)
         self.num = self.phase = self.hint = None
         self.btns = None
@@ -113,13 +205,15 @@ class DfuWizard(Dialog):
         self.alive = True
 
     def _buttons_start(self):
+        T = self.app.T
         row = tk.Frame(self.body, bg=CARD)
         row.pack(fill="x", pady=(22, 0))
         self.row = row
-        ttk.Button(row, text="Start", style="Accent.TButton", command=self.start).pack(side="right")
-        ttk.Button(row, text="Cancel", style="Quiet.TButton", command=lambda: self.done("cancel")).pack(side="right", padx=8)
+        ttk.Button(row, text=T("start"), style="Accent.TButton", command=self.start).pack(side="right")
+        ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=lambda: self.done("cancel")).pack(side="right", padx=8)
 
     def start(self):
+        T = self.app.T
         for w in self.body.winfo_children()[1:]:
             w.destroy()
         self.phase = tk.Label(self.body, text="", font=_font(15, "bold"), bg=CARD, fg=INK, wraplength=440, justify="center")
@@ -130,8 +224,8 @@ class DfuWizard(Dialog):
         self.hint.pack()
         row = tk.Frame(self.body, bg=CARD)
         row.pack(pady=(14, 0))
-        ttk.Button(row, text="Start over", style="Quiet.TButton", command=lambda: (setattr(self, "alive", False), self.done("again"))).pack(side="left", padx=6)
-        ttk.Button(row, text="Cancel", style="Quiet.TButton", command=self._cancel).pack(side="left", padx=6)
+        ttk.Button(row, text=T("start_over"), style="Quiet.TButton", command=lambda: (setattr(self, "alive", False), self.done("again"))).pack(side="left", padx=6)
+        ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=self._cancel).pack(side="left", padx=6)
         self.running = True
         self.i, self.left = 0, self.PHASES[0][0]
         self._tick()
@@ -167,8 +261,9 @@ class DfuWizard(Dialog):
             self.left = self.PHASES[self.i][0]
             self.after(0, self._tick)
             return
-        self.phase.config(text="Release the Home button")
-        self.hint.config(text="Checking for the phone...")
+        T = self.app.T
+        self.phase.config(text=T("dfu_release"))
+        self.hint.config(text=T("dfu_checking"))
         self._draw(1, "✓")
         self.after(500, lambda: self._check(0))
 
@@ -181,16 +276,16 @@ class DfuWizard(Dialog):
         elif n < 10:
             self.after(1000, lambda: self._check(n + 1))
         else:
+            T = self.app.T
             self.alive = False
             for w in self.body.winfo_children()[1:]:
                 w.destroy()
-            tk.Label(self.body, text="The phone did not enter DFU mode. This is common on the first try: if you see the Apple logo, "
-                     "the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
+            tk.Label(self.body, text=T("dfu_fail"),
                      font=_font(12), bg=CARD, fg=MUTED, wraplength=440, justify="left").pack(pady=10)
             row = tk.Frame(self.body, bg=CARD)
             row.pack(fill="x")
-            ttk.Button(row, text="Try again", style="Accent.TButton", command=lambda: self.done("again")).pack(side="right")
-            ttk.Button(row, text="Cancel", style="Quiet.TButton", command=lambda: self.done("cancel")).pack(side="right", padx=8)
+            ttk.Button(row, text=T("try_again"), style="Accent.TButton", command=lambda: self.done("again")).pack(side="right")
+            ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=lambda: self.done("cancel")).pack(side="right", padx=8)
 
 
 class App(tk.Tk):
@@ -200,9 +295,12 @@ class App(tk.Tk):
         self.geometry("1000x780")
         self.minsize(900, 700)
         self.configure(bg=BG)
+        self.lang = _load_lang()
         self.q = queue.Queue()
         self.proc = None
         self.cur = -1
+        self.details_open = False
+        self._hidden = True
         self._style()
         self._build()
         self.after(40, self._pump)
@@ -212,6 +310,10 @@ class App(tk.Tk):
         self.settings.place_forget()
         self._hide_main()
         self.bind("<Escape>", lambda e: self._close_settings() if self.settings.winfo_ismapped() else None)
+
+    def T(self, key, **kw):
+        s = STR.get(self.lang, STR["en"]).get(key, STR["en"].get(key, key))
+        return s.format(**kw) if kw else s
 
     # ------------------------------------------------------------ look
     def _style(self):
@@ -263,29 +365,29 @@ class App(tk.Tk):
 
         self.action = tk.Frame(main, bg=BG)
         self.step_frame = tk.Frame(main, bg=BG)
-        self.btn_main = ttk.Button(self.action, text="Set up my phone", style="Accent.TButton", command=self._setup)
-        self.btn_boot = ttk.Button(self.action, text="Boot my phone", style="Quiet.TButton", command=self._boot_only)
-        self.btn_stop = ttk.Button(self.action, text="Stop", style="Quiet.TButton", command=self._stop)
-        self.det_btn = tk.Label(foot, text="Show details ▸", font=_font(11), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
+        self.btn_main = ttk.Button(self.action, text=self.T("setup_phone"), style="Accent.TButton", command=self._setup)
+        self.btn_boot = ttk.Button(self.action, text=self.T("boot_phone"), style="Quiet.TButton", command=self._boot_only)
+        self.btn_stop = ttk.Button(self.action, text=self.T("stop"), style="Quiet.TButton", command=self._stop)
+        self.det_btn = tk.Label(foot, text=self.T("show_details"), font=_font(11), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
         self.det_btn.pack(fill="x", padx=36, pady=(14, 4))
         self.det_btn.bind("<Button-1>", lambda e: self._toggle_details())
         self.details = tk.Text(foot, height=7, font=("Menlo" if sys.platform == "darwin" else "DejaVu Sans Mono", 10), bg="#14161d",
                                fg="#cdd3e4", relief="flat", padx=10, pady=8, state="disabled", wrap="word",
                                cursor="arrow", insertwidth=0, takefocus=0)
-        self.details_open = False
 
     def _draw_steps(self):
         c = self.steps_cv
         c.delete("all")
         y = 8
-        for i, (_, title, desc) in enumerate(STEPS):
+        for i, key in enumerate(STEP_KEYS):
             done, active = i < self.cur, i == self.cur
             col = OK if done else ACCENT if active else "#3a4054"
             c.create_oval(28, y, 56, y + 28, fill=col if (done or active) else SIDE, outline=col, width=2)
             c.create_text(42, y + 14, text="✓" if done else str(i + 1), fill="white" if (done or active) else SIDE_MUTED, font=_font(12, "bold"))
-            c.create_text(70, y + 8, text=title, anchor="w", fill=SIDE_INK if (done or active) else SIDE_MUTED, font=_font(13, "bold" if active else "normal"))
-            c.create_text(70, y + 27, text=desc, anchor="w", fill=SIDE_MUTED, font=_font(10))
-            if i < len(STEPS) - 1:
+            c.create_text(70, y + 8, text=self.T("step_" + key), anchor="w", fill=SIDE_INK if (done or active) else SIDE_MUTED,
+                          font=_font(13, "bold" if active else "normal"))
+            c.create_text(70, y + 27, text=self.T("step_" + key + "_d"), anchor="w", fill=SIDE_MUTED, font=_font(10))
+            if i < len(STEP_KEYS) - 1:
                 c.create_line(42, y + 32, 42, y + 56, fill=OK if done else "#3a4054", width=2)
             y += 64
 
@@ -301,13 +403,14 @@ class App(tk.Tk):
         tk.Label(bar, text="5s", font=_font(20, "bold"), bg="#ffffff", fg=INK, padx=12, pady=6).pack(side="left")
         tk.Label(bar, text=APP_NAME, font=_font(18, "bold"), bg=BG, fg=INK).pack(side="left", padx=12)
         ttk.Button(bar, text=right_text, style="Quiet.TButton", command=right_cmd).pack(side="right")
+        ttk.Button(bar, text=self.T("lang_switch"), style="Quiet.TButton", command=self._toggle_lang).pack(side="right", padx=8)
         return bar
 
     def _build_picker(self):
         pg = self.picker = self._full_page()
-        self._top_bar(pg, "Settings", self._show_settings)
-        tk.Label(pg, text="Which iOS version would you like?", font=_font(28, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=40, pady=(36, 0))
-        tk.Label(pg, text="Pick the version to put on your iPhone 5s, or to start one you installed before.",
+        self._top_bar(pg, self.T("settings"), self._show_settings)
+        tk.Label(pg, text=self.T("pick_title"), font=_font(28, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=40, pady=(36, 0))
+        tk.Label(pg, text=self.T("pick_sub"),
                  font=_font(13), bg=BG, fg=MUTED, anchor="w").pack(fill="x", padx=40, pady=(4, 22))
         row = tk.Frame(pg, bg=BG)
         row.pack(fill="x", padx=40)
@@ -318,24 +421,49 @@ class App(tk.Tk):
         txt.pack(side="left", padx=(0, 30), pady=24)
         tk.Label(txt, text="iOS 6.1.4", font=_font(20, "bold"), bg=CARD, fg=INK, anchor="w").pack(fill="x")
         tk.Label(txt, text="iPhone 5s (iPhone6,1 / n51ap)", font=_font(12), bg=CARD, fg=MUTED, anchor="w").pack(fill="x", pady=(4, 8))
-        tk.Label(txt, text="The classic look, on Apple's A7.", font=_font(12), bg=CARD, fg=MUTED, anchor="w").pack(fill="x")
-        ttk.Button(txt, text="Select", style="Accent.TButton", command=self._choose).pack(anchor="w", pady=(14, 0))
-        tk.Label(row, text="Tethered: every cold boot needs this computer and DFU mode.", font=_font(12), bg=BG, fg=MUTED, anchor="nw").pack(side="left", padx=32, pady=8)
+        tk.Label(txt, text=self.T("pick_blurb"), font=_font(12), bg=CARD, fg=MUTED, anchor="w").pack(fill="x")
+        ttk.Button(txt, text=self.T("select"), style="Accent.TButton", command=self._choose).pack(anchor="w", pady=(14, 0))
+        tk.Label(row, text=self.T("pick_note"), font=_font(12), bg=BG, fg=MUTED, anchor="nw").pack(side="left", padx=32, pady=8)
 
     def _build_settings(self):
         pg = self.settings = self._full_page()
-        self._top_bar(pg, "Close", self._close_settings)
-        tk.Label(pg, text="Settings", font=_font(26, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=40, pady=(24, 4))
-        tk.Label(pg, text="Where things live. Nothing here is required to change.", font=_font(12), bg=BG, fg=MUTED, anchor="w").pack(fill="x", padx=40)
+        self._top_bar(pg, self.T("close"), self._close_settings)
+        tk.Label(pg, text=self.T("settings"), font=_font(26, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=40, pady=(24, 4))
+        tk.Label(pg, text=self.T("settings_sub"), font=_font(12), bg=BG, fg=MUTED, anchor="w").pack(fill="x", padx=40)
         card = tk.Frame(pg, bg=CARD, highlightbackground=LINE, highlightthickness=1)
         card.pack(fill="x", padx=40, pady=18)
-        for k, v in (("Project folder", ROOT), ("Legacy iOS Kit", KIT), ("Build output", os.path.join(ROOT, "work", "rootfs", "image")),
-                     ("Boot images", os.path.join(ROOT, "boot")), ("iPhone", "iPhone 5s (iPhone6,1, n51ap) only")):
+        for k, v in ((self.T("project_folder"), ROOT), ("Legacy iOS Kit", KIT), (self.T("build_output"), os.path.join(ROOT, "work", "rootfs", "image")),
+                     (self.T("boot_images"), os.path.join(ROOT, "boot")), ("iPhone", self.T("iphone_only"))):
             r = tk.Frame(card, bg=CARD)
             r.pack(fill="x", padx=20, pady=10)
             tk.Label(r, text=k, font=_font(12, "bold"), bg=CARD, fg=INK, width=18, anchor="w").pack(side="left")
             tk.Label(r, text=v, font=_font(11), bg=CARD, fg=MUTED, anchor="w").pack(side="left")
-        ttk.Button(pg, text="Open project folder", style="Quiet.TButton", command=lambda: subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", ROOT])).pack(anchor="w", padx=40)
+        row = tk.Frame(pg, bg=BG)
+        row.pack(anchor="w", padx=40)
+        ttk.Button(row, text=self.T("open_folder"), style="Quiet.TButton",
+                   command=lambda: subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", ROOT])).pack(side="left")
+        ttk.Button(row, text=self.T("lang_switch"), style="Quiet.TButton", command=self._toggle_lang).pack(side="left", padx=8)
+
+    def _toggle_lang(self):
+        self.lang = "vi" if self.lang == "en" else "en"
+        try:
+            open(LANG_FILE, "w").write(self.lang)
+        except Exception:
+            pass
+        self._rebuild_ui()
+
+    def _rebuild_ui(self):
+        for w in self.winfo_children():
+            w.destroy()
+        self.cur = -1
+        self.details_open = False
+        self._hidden = True
+        self._style()
+        self._build()
+        self._build_picker()
+        self._build_settings()
+        self.settings.place_forget()
+        self._hide_main()
 
     def _show_settings(self):
         self.settings.place(x=0, y=0, relwidth=1, relheight=1)
@@ -360,13 +488,13 @@ class App(tk.Tk):
         self.main_frame.pack(side="left", fill="both", expand=True)
         self._hidden = False
 
-    def _run_step(self, title, cmds, dfu=False):
+    def _run_step(self, title_key, cmds, dfu=False):
         if self.picker.winfo_ismapped():
             self._restore_main()
         self.card.pack_forget()
-        self.step_lbl.config(text="ONE STEP")
-        self.title_lbl.config(text=title)
-        self.sub_lbl.config(text="Runs " + ", ".join(" ".join(c) if isinstance(c, list) else c.__name__ for c in cmds) + ".")
+        self.step_lbl.config(text=self.T("one_step_lbl"))
+        self.title_lbl.config(text=self.T(title_key))
+        self.sub_lbl.config(text=self.T("runs") + ", ".join(" ".join(c) if isinstance(c, list) else c.__name__ for c in cmds) + ".")
 
         def job():
             if dfu and not self._ask_dfu():
@@ -385,28 +513,27 @@ class App(tk.Tk):
             os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
             open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
             return 0
-        self._run_step("Check storage (read-only)", [["./boot-ssh.sh", "check"], ["./disk-check.sh"], write_ok], dfu=True)
+        self._run_step("step_check", [["./boot-ssh.sh", "check"], ["./disk-check.sh"], write_ok], dfu=True)
 
     def _flash_once(self):
-        self._run_step("Flash iOS 6 (one pass)", [["./boot-ssh.sh", "install"], ["./flash-ios6.sh"]], dfu=True)
+        self._run_step("step_flash_one", [["./boot-ssh.sh", "install"], ["./flash-ios6.sh"]], dfu=True)
 
     def _update_tools(self):
-        self._run_step("Update tools", [["git", "pull", "--ff-only"], ["bash", "tools/setup-macos.sh"]])
+        self._run_step("step_update", [["git", "pull", "--ff-only"], ["bash", "tools/setup-macos.sh"]])
 
     def _choose(self):
         self._restore_main()
         self.cur = -1
         self._draw_steps()
         ready = self._boot_ready()
-        self.step_lbl.config(text="READY" if ready else "FIRST TIME")
-        self.title_lbl.config(text="iOS 6.1.4 on your iPhone 5s")
-        self.sub_lbl.config(text="Plug in the phone, put it in DFU mode and press Boot my phone." if ready else
-                            "Press Set up my phone to build iOS 6 and write it to the phone. This erases the phone.")
+        self.step_lbl.config(text=self.T("ready") if ready else self.T("first_time"))
+        self.title_lbl.config(text=self.T("home_title"))
+        self.sub_lbl.config(text=self.T("home_sub_ready") if ready else self.T("home_sub_first"))
         for w in self.subs_frame.winfo_children():
             w.destroy()
-        rows = [("Boot files", "built" if ready else "not built yet"),
-                ("Phone", "iPhone 5s (iPhone6,1 / n51ap)"),
-                ("Mode", "tethered: every cold boot needs DFU")]
+        rows = [(self.T("boot_files"), self.T("built") if ready else self.T("not_built")),
+                (self.T("phone"), "iPhone 5s (iPhone6,1 / n51ap)"),
+                (self.T("mode"), self.T("mode_value"))]
         for k, v in rows:
             r = tk.Frame(self.subs_frame, bg=CARD)
             r.pack(fill="x", pady=4)
@@ -422,21 +549,21 @@ class App(tk.Tk):
             b.pack(side="left", padx=(0, 10))
         if not self.step_frame.winfo_children():
             self.step_frame.pack(fill="x", padx=36, pady=(18, 0))
-            tk.Label(self.step_frame, text="One step at a time", font=_font(12, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", pady=(0, 6))
+            tk.Label(self.step_frame, text=self.T("one_step"), font=_font(12, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", pady=(0, 6))
             grid = tk.Frame(self.step_frame, bg=BG)
             grid.pack(fill="x")
             buttons = [
-                ("Prepare", lambda: self._run_step("Prepare", [["./prepare.sh"]])),
-                ("Build iBoot", lambda: self._run_step("Build iBoot", [["./build-iboot.sh"]])),
-                ("Build kernel", lambda: self._run_step("Build kernel", [["./build-kernel.sh"]])),
-                ("Build rootfs", lambda: self._run_step("Build rootfs", [["./build-rootfs.sh"]])),
-                ("Check storage", self._check_storage),
-                ("Flash (one pass)", self._flash_once),
-                ("Boot iOS 6", self._boot_only),
-                ("Update tools", self._update_tools),
+                ("btn_prepare", lambda: self._run_step("btn_prepare", [["./prepare.sh"]])),
+                ("btn_iboot", lambda: self._run_step("btn_iboot", [["./build-iboot.sh"]])),
+                ("btn_kernel", lambda: self._run_step("btn_kernel", [["./build-kernel.sh"]])),
+                ("btn_rootfs", lambda: self._run_step("btn_rootfs", [["./build-rootfs.sh"]])),
+                ("btn_check", self._check_storage),
+                ("btn_flash", self._flash_once),
+                ("btn_boot", self._boot_only),
+                ("btn_update", self._update_tools),
             ]
-            for i, (label, fn) in enumerate(buttons):
-                ttk.Button(grid, text=label, style="Quiet.TButton", command=fn).grid(row=i // 4, column=i % 4, sticky="w", padx=(0, 10), pady=4)
+            for i, (label_key, fn) in enumerate(buttons):
+                ttk.Button(grid, text=self.T(label_key), style="Quiet.TButton", command=fn).grid(row=i // 4, column=i % 4, sticky="w", padx=(0, 10), pady=4)
 
     # ------------------------------------------------------------ welcome / run
     def _boot_ready(self):
@@ -446,10 +573,10 @@ class App(tk.Tk):
         self.details_open = not self.details_open
         if self.details_open:
             self.details.pack(fill="x")
-            self.det_btn.config(text="Hide details ▾")
+            self.det_btn.config(text=self.T("hide_details"))
         else:
             self.details.pack_forget()
-            self.det_btn.config(text="Show details ▸")
+            self.det_btn.config(text=self.T("show_details"))
 
     def _log(self, s):
         self.q.put(("log", s))
@@ -523,8 +650,8 @@ class App(tk.Tk):
         if self.picker.winfo_ismapped():
             self._restore_main()
         self.card.pack_forget()
-        self.title_lbl.config(text="Starting iOS 6")
-        self.sub_lbl.config(text="Put the phone in DFU mode, then the computer sends the boot chain.")
+        self.title_lbl.config(text=self.T("starting"))
+        self.sub_lbl.config(text=self.T("starting_sub"))
         self.step_lbl.config(text="BOOT")
 
         def job():
@@ -532,7 +659,7 @@ class App(tk.Tk):
                 return
             self.q.put(("step", 4))
             rc = self._spawn(["./boot-ios6.sh", "full"])
-            self._log(f"boot finished, exit {rc}")
+            self._log(self.T("boot_exit", rc=rc))
         self._start_job(job)
 
     def _setup(self):
@@ -541,7 +668,7 @@ class App(tk.Tk):
         self.card.pack_forget()
 
         def job():
-            self.q.put(("text", ("Setting up iOS 6", "Builds the image, then writes it to the phone. Everything on the phone is erased.")))
+            self.q.put(("text", (self.T("setting_up"), self.T("setting_up_sub"))))
             self.q.put(("step", 1))
             for script in ("./prepare.sh", "./build-iboot.sh", "./build-kernel.sh", "./build-rootfs.sh"):
                 if self._spawn([script]) != 0:
@@ -556,14 +683,14 @@ class App(tk.Tk):
             os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
             open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
             for n in (1, 2):
-                self.q.put(("bar", (50 * (n - 1), f"Writing the phone, pass {n} of 2")))
+                self.q.put(("bar", (50 * (n - 1), self.T("writing", n=n))))
                 if n == 2 and not self._ask_dfu():
                     return
                 if self._spawn(["./boot-ssh.sh", "install"]) != 0:
                     return
                 if self._spawn(["./flash-ios6.sh"]) != 0:
                     return
-            self.q.put(("bar", (100, "iOS 6 is on the phone")))
+            self.q.put(("bar", (100, self.T("on_phone"))))
             self.q.put(("step", 4))
             if not self._ask_dfu():
                 return

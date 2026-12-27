@@ -6,6 +6,7 @@
 !/*.sh
 !/tools/
 !/.githooks/
+!/docs/
 !/manager/
 !/ramdisk/
 !/device/
