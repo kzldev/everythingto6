@@ -6,13 +6,14 @@ iPod touch 6: n0ir. Standard-library Tk, light cards with a dark steps sidebar.
 English and Vietnamese."""
 import os
 import queue
+import re
 import shutil
 import signal
 import subprocess
 import sys
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import filedialog, ttk
 
 APP_NAME = "iOS 6 Manager"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,9 +29,9 @@ ACCENT, ACCENT_HI, ACCENT_TEXT, OK, WARN = "#0b63e5", "#0a56c8", "#0a56c8", "#15
 ACCENT_SOFT, OK_SOFT, WARN_SOFT, WARN_INK = "#e8f0fd", "#e3f4ea", "#fdebec", "#9f2a30"
 SIDE_INK, SIDE_MUTED = "#f2f4fa", "#a6adc2"
 
-SRC_BG = {"ours": "#e8f0fd", "skeuse": "#efeafd", "n0ir": "#e3f2f5"}
-SRC_FG = {"ours": ACCENT_TEXT, "skeuse": "#5b3fd6", "n0ir": "#0e6680"}
-SRC_TILE = {"ours": "#11131a", "skeuse": "#241f47", "n0ir": "#12313a"}
+SRC_BG = {"ours": "#e8f0fd", "skeuse": "#efeafd", "n0ir": "#e3f2f5", "lik": "#fdf1d7"}
+SRC_FG = {"ours": ACCENT_TEXT, "skeuse": "#5b3fd6", "n0ir": "#0e6680", "lik": "#7a5200"}
+SRC_TILE = {"ours": "#11131a", "skeuse": "#241f47", "n0ir": "#12313a", "lik": "#3a2c10"}
 
 DEVICES = [
     {"key": "5s", "glyph": "5s", "name": "iPhone 5s", "model": "iPhone6,1 / n51ap", "ios": "iOS 6.1.4",
@@ -43,6 +44,8 @@ DEVICES = [
      "source": "skeuse", "power": "side", "experimental": True},
     {"key": "ipod6", "glyph": "iPod", "name": "iPod touch 6", "model": "iPod7,1 / n102ap", "ios": "iOS 6.1.4",
      "source": "n0ir", "power": "top"},
+    {"key": "legacykit", "glyph": "LKit", "name": "Legacy iOS Kit", "model": "iPhone 5s · 32-bit iPhones",
+     "ios": "Restore · SHSH · SSH ramdisk · Jailbreak", "source": "lik", "power": "top"},
 ]
 DEV_BY_KEY = {d["key"]: d for d in DEVICES}
 STEP_KEYS = ["prepare", "build", "dfu", "flash", "boot"]
@@ -53,13 +56,14 @@ STR = {
         "brand_sub": "Multi-device", "lang_switch": "Tiếng Việt",
         "pick_title": "Which device is this for?",
         "pick_sub": "Pick the device to put iOS 6 on. Each uses the tool built for its hardware.",
-        "src_ours": "Our port", "src_skeuse": "Skeuse Manager", "src_n0ir": "n0ir",
+        "src_ours": "Our port", "src_skeuse": "Skeuse Manager", "src_n0ir": "n0ir", "src_lik": "Legacy iOS Kit",
         "experimental": "Experimental",
         "blurb_5s": "The classic look, on Apple's A7.",
         "blurb_se": "iOS 6.1.4 or the flat iOS 7.1.2, on Apple's A9.",
         "blurb_6s": "iOS 6 on the 6s. Samsung A9 tested; cellular doesn't work.",
         "blurb_6splus": "iOS 6 on the 6s Plus. Samsung A9 tested; cellular doesn't work.",
         "blurb_ipod6": "iOS 6 on the iPod touch 6G, in memory at every start.",
+        "blurb_lik": "Restore with SHSH blobs, boot the SSH ramdisk and jailbreak.",
         "pick_note": "Tethered: every cold boot needs this computer and DFU mode.",
         "pick_note_5s": "Tethered: every cold boot needs this computer and DFU mode.",
         "credit": "Made by kzldev, with Capy — based on Skeuse by KiwiOnGit, n0ir by Dani-error.",
@@ -86,6 +90,30 @@ STR = {
         "engine_ours": "iPhone 5s port (this repo)",
         "engine_skeuse": "Skeuse Manager by KiwiOnGit",
         "engine_n0ir": "n0ir by Dani-error",
+        "engine_lik": "Legacy iOS Kit by LukeZGD",
+        "home_title_lik": "Legacy iOS Kit for the iPhone 5s",
+        "lik_blobs": "SHSH blobs", "lik_saved": "{n} saved", "lik_none": "none yet",
+        "mode_lik": "restores use SHSH blobs; DFU when the kit asks",
+        "need_lik": "Legacy iOS Kit checkout (restore.sh)",
+        "home_sub_ready_skeuse": "Plug in the phone, put it in DFU mode when asked and press Boot my phone.",
+        "home_sub_first_skeuse": "Press Set up my phone to build iOS 6 and write it to the phone. This erases the phone.",
+        "home_sub_ready_n0ir": "Plug in the iPod, put it in DFU mode when asked and press Boot my phone.",
+        "home_sub_first_n0ir": "Press Install iOS 6 to erase the iPod and install iOS 6.",
+        "home_sub_ready_lik": "Connect the device and pick Restore with SHSH, SSH ramdisk or Jailbreak.",
+        "home_sub_first_lik": "Pick Restore with SHSH blobs, boot the SSH ramdisk, or check the kit first.",
+        "btn_lik_restore": "Restore with SHSH", "btn_lik_sshrd": "Boot SSH ramdisk",
+        "btn_lik_jailbreak": "Jailbreak device", "btn_lik_update": "Update kit", "btn_lik_shsh": "Save SHSH blobs",
+        "step_lik_restore": "Restoring with SHSH blobs", "step_lik_sshrd": "Booting the SSH ramdisk",
+        "step_lik_jailbreak": "Jailbreaking the device", "step_lik_update": "Updating Legacy iOS Kit",
+        "step_lik_shsh": "Saving SHSH blobs",
+        "step_lik_build": "Restore", "step_lik_build_d": "Pick the IPSW and SHSH blobs",
+        "step_lik_flash": "Write", "step_lik_flash_d": "Restores iOS from the blobs",
+        "restore_dialog_title": "Restore with SHSH blobs",
+        "restore_dialog_text": "Pick the IPSW and the SHSH blob for the version to restore. The device is erased. "
+                               "Legacy iOS Kit guides DFU mode in the log.",
+        "lik_ipsw_label": "IPSW file", "lik_shsh_label": "SHSH blob",
+        "lik_browse": "Browse…", "lik_restore_ok": "Restore",
+        "lik_pick_files": "Choose both an IPSW file and an SHSH blob.",
         "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "install_ipod": "Install iOS 6 (erases)",
         "stop": "Stop",
         "ios_switch_7": "Switch to iOS 7.1.2", "ios_switch_6": "Switch to iOS 6.1.4",
@@ -141,13 +169,14 @@ STR = {
         "brand_sub": "Đa thiết bị", "lang_switch": "English",
         "pick_title": "Bạn muốn cài cho thiết bị nào?",
         "pick_sub": "Chọn thiết bị để cài iOS 6. Mỗi máy dùng công cụ dựng riêng cho phần cứng của nó.",
-        "src_ours": "Bản port của mình", "src_skeuse": "Skeuse Manager", "src_n0ir": "n0ir",
+        "src_ours": "Bản port của mình", "src_skeuse": "Skeuse Manager", "src_n0ir": "n0ir", "src_lik": "Legacy iOS Kit",
         "experimental": "Thử nghiệm",
         "blurb_5s": "Giao diện cổ điển, trên chip A7 của Apple.",
         "blurb_se": "iOS 6.1.4 hoặc iOS 7.1.2 phẳng, trên chip A9 của Apple.",
         "blurb_6s": "iOS 6 trên 6s. Đã thử chip A9 Samsung; không có sóng di động.",
         "blurb_6splus": "iOS 6 trên 6s Plus. Đã thử chip A9 Samsung; không có sóng di động.",
         "blurb_ipod6": "iOS 6 trên iPod touch 6G, nạp vào bộ nhớ mỗi lần bật.",
+        "blurb_lik": "Khôi phục bằng SHSH blobs, boot SSH ramdisk và jailbreak.",
         "pick_note": "Tethered: mỗi lần bật nguội cần máy tính này và chế độ DFU.",
         "pick_note_5s": "Tethered: mỗi lần bật nguội cần máy tính này và chế độ DFU.",
         "credit": "Thực hiện bởi kzldev, cùng Capy — dựa trên Skeuse của KiwiOnGit, n0ir của Dani-error.",
@@ -174,6 +203,30 @@ STR = {
         "engine_ours": "Bản port iPhone 5s (repo này)",
         "engine_skeuse": "Skeuse Manager của KiwiOnGit",
         "engine_n0ir": "n0ir của Dani-error",
+        "engine_lik": "Legacy iOS Kit của LukeZGD",
+        "home_title_lik": "Legacy iOS Kit cho iPhone 5s",
+        "lik_blobs": "SHSH blobs", "lik_saved": "đã lưu {n}", "lik_none": "chưa có",
+        "mode_lik": "khôi phục bằng SHSH blobs; vào DFU khi công cụ nhắc",
+        "need_lik": "Mã nguồn Legacy iOS Kit (restore.sh)",
+        "home_sub_ready_skeuse": "Cắm điện thoại, vào DFU khi được nhắc rồi bấm Boot my phone.",
+        "home_sub_first_skeuse": "Bấm Set up my phone để build iOS 6 và ghi vào điện thoại. Thao tác này xoá toàn bộ điện thoại.",
+        "home_sub_ready_n0ir": "Cắm iPod, vào DFU khi được nhắc rồi bấm Boot my phone.",
+        "home_sub_first_n0ir": "Bấm Cài iOS 6 để xoá iPod và cài iOS 6.",
+        "home_sub_ready_lik": "Cắm thiết bị rồi chọn Khôi phục bằng SHSH, SSH ramdisk hoặc Jailbreak.",
+        "home_sub_first_lik": "Chọn Khôi phục bằng SHSH blobs, boot SSH ramdisk, hoặc kiểm tra công cụ trước.",
+        "btn_lik_restore": "Khôi phục bằng SHSH", "btn_lik_sshrd": "Boot SSH ramdisk",
+        "btn_lik_jailbreak": "Jailbreak thiết bị", "btn_lik_update": "Cập nhật kit", "btn_lik_shsh": "Lưu SHSH blobs",
+        "step_lik_restore": "Đang khôi phục bằng SHSH blobs", "step_lik_sshrd": "Đang boot SSH ramdisk",
+        "step_lik_jailbreak": "Đang jailbreak thiết bị", "step_lik_update": "Đang cập nhật Legacy iOS Kit",
+        "step_lik_shsh": "Đang lưu SHSH blobs",
+        "step_lik_build": "Khôi phục", "step_lik_build_d": "Chọn IPSW và SHSH blobs",
+        "step_lik_flash": "Ghi", "step_lik_flash_d": "Khôi phục iOS từ blobs",
+        "restore_dialog_title": "Khôi phục bằng SHSH blobs",
+        "restore_dialog_text": "Chọn file IPSW và SHSH blob của phiên bản muốn khôi phục. Thiết bị sẽ bị xoá. "
+                               "Legacy iOS Kit hướng dẫn vào DFU trong log.",
+        "lik_ipsw_label": "File IPSW", "lik_shsh_label": "SHSH blob",
+        "lik_browse": "Chọn…", "lik_restore_ok": "Khôi phục",
+        "lik_pick_files": "Hãy chọn cả file IPSW và SHSH blob.",
         "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "install_ipod": "Cài iOS 6 (xoá máy)",
         "stop": "Dừng",
         "ios_switch_7": "Chuyển sang iOS 7.1.2", "ios_switch_6": "Chuyển sang iOS 6.1.4",
@@ -247,7 +300,7 @@ def _load_lang():
 
 def _pick_dir(env_name, marker, candidates):
     for d in [os.environ.get(env_name, "")] + candidates:
-        if d and os.path.isdir(os.path.join(d, marker)):
+        if d and os.path.exists(os.path.join(d, marker)):
             return d
     return candidates[0]
 
@@ -262,6 +315,23 @@ def n0ir_dir():
     return _pick_dir("N0IR_DIR", "n0ir", [
         os.path.expanduser("~/.capy/work/n0ir"), os.path.expanduser("~/n0ir"),
         os.path.join(ROOT, "third_party", "n0ir")])
+
+
+def legacy_kit_dir():
+    for d in [os.environ.get("LEGACY_KIT_DIR", ""), os.environ.get("KIT", ""),
+              os.path.expanduser("~/.capy/work/Legacy-iOS-Kit"), os.path.expanduser("~/Legacy-iOS-Kit"),
+              os.path.join(ROOT, "third_party", "Legacy-iOS-Kit")]:
+        if d and os.path.isfile(os.path.join(d, "restore.sh")):
+            return d
+    return os.environ.get("LEGACY_KIT_DIR") or os.environ.get("KIT") or os.path.expanduser("~/Legacy-iOS-Kit")
+
+
+def lik_blobs():
+    d = os.path.join(legacy_kit_dir(), "saved", "shsh")
+    try:
+        return sorted(os.path.join(d, f) for f in os.listdir(d) if os.path.isfile(os.path.join(d, f)) and "shsh" in f.lower())
+    except OSError:
+        return []
 
 
 def device_mode():
@@ -429,6 +499,62 @@ class DfuWizard(Dialog):
             ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=lambda: self.done("cancel")).pack(side="right", padx=8)
 
 
+class RestoreDialog(Dialog):
+    """Pick the IPSW and SHSH blob to restore with Legacy iOS Kit."""
+
+    def __init__(self, app):
+        T = app.T
+        super().__init__(app, T("restore_dialog_title"), 560)
+        self.text(T("restore_dialog_text"))
+        self.ipsw_var = tk.StringVar(value=self._default_ipsw())
+        self.shsh_var = tk.StringVar(value=self._default_shsh())
+        for label, var in ((T("lik_ipsw_label"), self.ipsw_var), (T("lik_shsh_label"), self.shsh_var)):
+            tk.Label(self.body, text=label, font=_font(11, "bold"), bg=CARD, fg=INK, anchor="w").pack(fill="x", pady=(12, 3))
+            row = tk.Frame(self.body, bg=CARD)
+            row.pack(fill="x")
+            ttk.Entry(row, textvariable=var, font=_font(11)).pack(side="left", fill="x", expand=True)
+            ttk.Button(row, text=T("lik_browse"), style="Quiet.TButton",
+                       command=lambda v=var: self._browse(v)).pack(side="left", padx=(8, 0))
+        self.err = tk.Label(self.body, text="", font=_font(11, "bold"), bg=CARD, fg=WARN, anchor="w")
+        self.err.pack(fill="x", pady=(8, 0))
+        row = tk.Frame(self.body, bg=CARD)
+        row.pack(fill="x", pady=(12, 0))
+        ttk.Button(row, text=T("lik_restore_ok"), style="Danger.TButton", command=self._ok).pack(side="right")
+        ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=lambda: self.done(None)).pack(side="right", padx=8)
+
+    def _default_ipsw(self):
+        import glob
+        for pattern in (os.path.join(ROOT, "ipsw", "iPhone6,1_*Restore.ipsw"),
+                        os.path.join(legacy_kit_dir(), "*iPhone6,1*Restore.ipsw"),
+                        os.path.expanduser("~/Downloads/*iPhone6,1*Restore.ipsw")):
+            hits = sorted(glob.glob(pattern))
+            if hits:
+                return hits[-1]
+        return ""
+
+    def _default_shsh(self):
+        hits = [b for b in lik_blobs() if "iPhone6,1" in os.path.basename(b) or "n51ap" in os.path.basename(b)]
+        return hits[-1] if hits else ""
+
+    def _browse(self, var):
+        kind = "IPSW" if var is self.ipsw_var else "SHSH"
+        patterns = [("IPSW", "*.ipsw")] if kind == "IPSW" else [("SHSH", "*.shsh*"), ("All", "*")]
+        p = filedialog.askopenfilename(parent=self, title=self.app.T("lik_" + kind.lower() + "_label"),
+                                       filetypes=patterns, initialdir=os.path.dirname(var.get()) or None)
+        if p:
+            var.set(p)
+
+    def _ok(self):
+        ipsw, shsh = self.ipsw_var.get().strip(), self.shsh_var.get().strip()
+        if not (os.path.isfile(ipsw) and os.path.isfile(shsh)):
+            self.err.config(text=self.app.T("lik_pick_files"))
+            return
+        if not re.search(r"_\d+(?:\.\d+)+_", os.path.basename(ipsw)):
+            self.err.config(text="IPSW name must include the iOS version (e.g. iPhone6,1_10.3.3_14G60_Restore.ipsw).")
+            return
+        self.done((ipsw, shsh))
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -563,12 +689,21 @@ class App(tk.Tk):
             col = OK if done else (ACCENT if active else "#3d465a")
             c.create_oval(28, y, 56, y + 28, fill=col if (done or active) else SIDE, outline=col, width=2)
             c.create_text(42, y + 14, text="✓" if done else str(i + 1), fill="white" if (done or active) else SIDE_MUTED, font=_font(12, "bold"))
-            c.create_text(72, y + 8, text=self.T("step_" + key), anchor="w", fill=SIDE_INK if (done or active) else SIDE_MUTED,
+            c.create_text(72, y + 8, text=self._step_text(key), anchor="w", fill=SIDE_INK if (done or active) else SIDE_MUTED,
                           font=_font(13, "bold" if active else "normal"))
-            c.create_text(72, y + 28, text=self.T("step_" + key + "_d"), anchor="w", fill=SIDE_MUTED, font=_font(10))
+            c.create_text(72, y + 28, text=self._step_text(key, True), anchor="w", fill=SIDE_MUTED, font=_font(10))
             if i < len(STEP_KEYS) - 1:
                 c.create_line(42, y + 34, 42, y + 58, fill=OK if done else "#3d465a", width=2)
             y += 66
+
+    def _step_text(self, key, desc=False):
+        k = key
+        if self.dev["key"] == "legacykit":
+            if k == "build":
+                k = "lik_build"
+            elif k == "flash":
+                k = "lik_flash"
+        return self.T("step_" + k + ("_d" if desc else ""))
 
     # ------------------------------------------------------------ pages
     def _full_page(self):
@@ -620,7 +755,8 @@ class App(tk.Tk):
         tk.Label(txt, text=dev["model"], font=_font(11), bg=CARD, fg=MUTED, anchor="w").pack(fill="x", pady=(1, 0))
         tk.Label(txt, text=dev["ios"], font=_font(12, "bold"), bg=CARD, fg=ACCENT_TEXT, anchor="w").pack(fill="x", pady=(4, 0))
 
-        blurb = tk.Label(card, text=self.T("blurb_" + dev["key"]), font=_font(11), bg=CARD, fg=MUTED,
+        blurb_key = "blurb_lik" if dev["source"] == "lik" else "blurb_" + dev["key"]
+        blurb = tk.Label(card, text=self.T(blurb_key), font=_font(11), bg=CARD, fg=MUTED,
                          anchor="w", justify="left", wraplength=390)
         blurb.pack(fill="x", pady=(6, 0))
 
@@ -667,7 +803,7 @@ class App(tk.Tk):
         card.pack(fill="x", padx=40, pady=(14, 0))
         rows = [
             (self.T("project_folder"), ROOT),
-            ("Legacy iOS Kit", KIT),
+            ("Legacy iOS Kit", legacy_kit_dir()),
             (self.T("skeuse_tools"), skeuse_dir()),
             (self.T("n0ir_tools"), n0ir_dir()),
             (self.T("build_output"), os.path.join(ROOT, "work", "rootfs", "image")),
@@ -727,6 +863,7 @@ class App(tk.Tk):
             ("need_keys", os.path.exists(os.path.join(ROOT, "boot", "keys.txt"))),
             ("need_skeuse", os.path.isdir(os.path.join(skeuse_dir(), "skeuse_installer"))),
             ("need_n0ir", os.path.isdir(os.path.join(n0ir_dir(), "n0ir"))),
+            ("need_lik", os.path.isfile(os.path.join(legacy_kit_dir(), "restore.sh"))),
         ]
 
     def _toggle_lang(self):
@@ -784,6 +921,9 @@ class App(tk.Tk):
         if self.dev["source"] == "n0ir" and not os.path.isdir(os.path.join(n0ir_dir(), "n0ir")):
             self._missing("n0ir", n0ir_dir(), "N0IR_DIR")
             return
+        if self.dev["source"] == "lik" and not os.path.isfile(os.path.join(legacy_kit_dir(), "restore.sh")):
+            self._missing("Legacy iOS Kit", legacy_kit_dir(), "LEGACY_KIT_DIR")
+            return
         self._restore_main()
         self.cur = -1
         self._draw_steps()
@@ -795,18 +935,36 @@ class App(tk.Tk):
                              fg=OK if ready else WARN)
         ios_ver = "7.1.2" if (self.dev["key"] == "se" and self.se_ios == "7") else "6.1.4"
         ios = "iOS " + ios_ver
-        self.title_lbl.config(text=self.T("home_title_dev", ios=ios_ver, device=self.dev["name"]))
-        suffix = "_5s" if self.dev["key"] == "5s" else ""
-        self.sub_lbl.config(text=self.T("home_sub_ready" + suffix if ready else "home_sub_first" + suffix))
+        if self.dev["source"] == "lik":
+            self.title_lbl.config(text=self.T("home_title_lik"))
+        else:
+            self.title_lbl.config(text=self.T("home_title_dev", ios=ios_ver, device=self.dev["name"]))
+        suffix = self.dev["key"] if self.dev["source"] in ("ours", "lik") else self.dev["source"]
+        if self.dev["source"] == "lik":
+            suffix = "lik"
+        sub_key = ("home_sub_ready_" if ready else "home_sub_first_") + suffix
+        if sub_key not in STR.get(self.lang, STR["en"]):
+            sub_key = "home_sub_ready" if ready else "home_sub_first"
+        self.sub_lbl.config(text=self.T(sub_key))
 
         for w in self.subs_frame.winfo_children():
             w.destroy()
-        rows = [
-            (self.T("boot_files"), self.T("built") if ready else self.T("not_built")),
-            (self.T("phone"), f"{self.dev['name']} ({self.dev['model']})"),
-            (self.T("ios_label"), ios),
+        if self.dev["source"] == "lik":
+            n_blobs = len(lik_blobs())
+            rows = [
+                (self.T("lik_blobs"), self.T("lik_saved", n=n_blobs) if n_blobs else self.T("lik_none")),
+                (self.T("phone"), self.dev["model"]),
+                (self.T("ios_label"), self.dev["ios"]),
+                (self.T("engine"), self.T("engine_lik")),
+                (self.T("mode"), self.T("mode_lik")),
+            ]
+        else:
+            rows = [
+                (self.T("boot_files"), self.T("built") if ready else self.T("not_built")),
+                (self.T("phone"), f"{self.dev['name']} ({self.dev['model']})"),
+                (self.T("ios_label"), ios),
             (self.T("engine"), self.T("engine_" + self.dev["source"])),
-            (self.T("mode"), self.T("mode_value")),
+            (self.T("mode"), self.T("mode_lik") if self.dev["source"] == "lik" else self.T("mode_value")),
         ]
         for i, (k, v) in enumerate(rows):
             tk.Label(self.subs_frame, text=k, font=_font(11, "bold"), bg=CARD, fg=INK, width=12, anchor="w").grid(row=i, column=0, sticky="w", pady=4)
@@ -841,11 +999,15 @@ class App(tk.Tk):
         elif src == "skeuse":
             main_text, main_cmd = self.T("setup_phone"), self._skeuse_install
             boot_cmd = self._skeuse_boot
+        elif src == "lik":
+            main_text, main_cmd = self.T("btn_lik_restore"), self._lik_restore
+            boot_cmd = self._lik_sshrd
         else:
             main_text, main_cmd = self.T("install_ipod"), self._n0ir_install
             boot_cmd = self._n0ir_boot
         self.btn_main = ttk.Button(self.action, text=main_text, style="Accent.TButton", command=main_cmd)
-        self.btn_boot = ttk.Button(self.action, text=self.T("boot_phone"), style="Quiet.TButton", command=boot_cmd)
+        boot_text = self.T("btn_lik_sshrd") if src == "lik" else self.T("boot_phone")
+        self.btn_boot = ttk.Button(self.action, text=boot_text, style="Quiet.TButton", command=boot_cmd)
         self.btn_stop = ttk.Button(self.action, text=self.T("stop"), style="Quiet.TButton", command=self._stop)
         self.btn_main.pack(side="left", padx=(0, 10))
         self.btn_boot.pack(side="left", padx=(0, 10))
@@ -879,6 +1041,15 @@ class App(tk.Tk):
                 ("btn_update_phone", self._skeuse_update),
                 ("btn_boot_skeuse", self._skeuse_boot),
             ]
+        elif src == "lik":
+            buttons = [
+                ("btn_doctor", lambda: self._run_upstream("step_doctor", ["./tools/legacy-ios-kit.sh", "doctor"], 0)),
+                ("btn_lik_restore", self._lik_restore),
+                ("btn_lik_sshrd", lambda: self._run_upstream("step_lik_sshrd", ["./tools/legacy-ios-kit.sh", "sshrd"], 2, lik_kind=True)),
+                ("btn_lik_shsh", lambda: self._run_upstream("step_lik_shsh", ["./tools/legacy-ios-kit.sh", "shsh"], 0, lik_kind=True)),
+                ("btn_lik_jailbreak", lambda: self._run_upstream("step_lik_jailbreak", ["./tools/legacy-ios-kit.sh", "jailbreak"], 3, lik_kind=True)),
+                ("btn_lik_update", lambda: self._run_upstream("step_lik_update", ["./tools/legacy-ios-kit.sh", "update"], 0, lik_kind=True)),
+            ]
         else:
             buttons = [
                 ("btn_doctor", lambda: self._run_upstream("step_doctor", ["./tools/n0ir.sh", "doctor"], 0)),
@@ -907,6 +1078,8 @@ class App(tk.Tk):
             except Exception:
                 return False
             return bool((d.get("installed_releases") or {}).get(self.dev["key"]))
+        if src == "lik":
+            return os.path.isfile(os.path.join(legacy_kit_dir(), "restore.sh")) and bool(lik_blobs())
         return os.path.isfile(os.path.join(n0ir_dir(), "work", "boot", "kernelcache.img4"))
 
     def _missing(self, tool, path, env):
@@ -1110,7 +1283,7 @@ class App(tk.Tk):
             return ["./tools/skeuse.sh", "install", key, "--ios", ios, "--yes"]
         return ["./tools/skeuse.sh", command, key, *extra]
 
-    def _run_upstream(self, title_key, cmd, initial_step=0, n0ir_kind=False):
+    def _run_upstream(self, title_key, cmd, initial_step=0, n0ir_kind=False, lik_kind=False):
         if self.picker.winfo_ismapped() or self.settings.winfo_ismapped():
             self._restore_main()
         self.card.pack_forget()
@@ -1147,6 +1320,14 @@ class App(tk.Tk):
                     self.q.put(("step", 3))
                 elif "ios 6 is installed" in low:
                     self.q.put(("step", 4))
+            elif lik_kind:
+                low = line.lower()
+                if "dfu" in low and ("mode" in low or "enter" in low):
+                    self.q.put(("step", 2))
+                elif "restoring" in low or "sending" in low or "flashing" in low:
+                    self.q.put(("step", 3))
+                elif "restore finished" in low or "jailbreak finished" in low or "ramdisk booted" in low:
+                    self.q.put(("step", 4))
             return line
 
         def job():
@@ -1177,6 +1358,30 @@ class App(tk.Tk):
 
     def _n0ir_boot(self):
         self._run_upstream("starting", ["./tools/n0ir.sh", "boot"], 4)
+
+    def _lik_device(self):
+        return os.environ.get("LIK_DEVICE", "iPhone6,1")
+
+    def _lik_cmd(self, *args):
+        return ["./tools/legacy-ios-kit.sh", *args, "--device", self._lik_device()]
+
+    def _lik_restore(self):
+        r = RestoreDialog(self).show()
+        if not r:
+            return
+        ipsw, shsh = r
+        if not self._confirm_erase():
+            return
+        self._run_upstream("step_lik_restore", self._lik_cmd("restore", "--ipsw", ipsw, "--shsh", shsh), 1, lik_kind=True)
+
+    def _lik_sshrd(self):
+        self._run_upstream("step_lik_sshrd", self._lik_cmd("sshrd"), 2, lik_kind=True)
+
+    def _lik_jailbreak(self):
+        self._run_upstream("step_lik_jailbreak", self._lik_cmd("jailbreak"), 3, lik_kind=True)
+
+    def _lik_update(self):
+        self._run_upstream("step_lik_update", ["./tools/legacy-ios-kit.sh", "update"], 0, lik_kind=True)
 
     def _close(self):
         self._stop()
