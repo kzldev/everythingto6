@@ -438,12 +438,192 @@ def cmd_shsh(kit, a):
     return rc
 
 
+def _kit_bin(kit, name):
+    sub = os.path.join("bin", "macos" if sys.platform == "darwin" else os.path.join("linux", "x86_64"))
+    return os.path.join(kit, sub, name)
+
+
+def _usbmux_env():
+    env = dict(os.environ)
+    if not env.get("USBMUXD_SOCKET_ADDRESS") and os.path.exists("/tmp/a5s-usbmuxd.sock"):
+        env["USBMUXD_SOCKET_ADDRESS"] = "unix:/tmp/a5s-usbmuxd.sock"
+    return env
+
+
+def cmd_detect(kit, a):
+    """Report the connected device: product, mode, ECID, iOS version."""
+    import json
+    info = {}
+    ir = _kit_bin(kit, "irecovery")
+    if os.path.isfile(ir):
+        try:
+            r = subprocess.run([ir, "-q"], text=True, capture_output=True, timeout=8)
+            for line in r.stdout.splitlines():
+                k, _, v = line.partition(":")
+                k, v = k.strip().upper(), v.strip()
+                if k == "PRODUCT" and v:
+                    info["product"] = v
+                elif k in ("MODE", "ECID", "MODEL", "CPID", "BDID") and v:
+                    info[k.lower()] = v
+        except Exception:
+            pass
+    if not info.get("product"):
+        info.pop("mode", None)
+        idi = _kit_bin(kit, "ideviceinfo")
+        if os.path.isfile(idi):
+            env = _usbmux_env()
+            for key, field in (("ProductType", "product"), ("ProductVersion", "ios"),
+                               ("BuildVersion", "build"), ("UniqueDeviceID", "udid")):
+                try:
+                    r = subprocess.run([idi, "-k", key], text=True, capture_output=True, timeout=8, env=env)
+                    v = r.stdout.strip()
+                    if r.returncode == 0 and v:
+                        info[field] = v
+                except Exception:
+                    pass
+        if info.get("product"):
+            info["mode"] = "Normal"
+    if not info.get("product"):
+        emit("No iOS device found (normal, recovery or DFU mode).")
+        marker("detect", "{}")
+        marker("result", "error")
+        return 1
+    mode = info.get("mode", "")
+    name = info.get("product", "")
+    bits = [f"{name} ({mode})" if mode else name]
+    if info.get("ios"):
+        bits.append("iOS " + info["ios"])
+    if info.get("ecid"):
+        bits.append("ECID " + info["ecid"])
+    elif info.get("udid"):
+        bits.append(info["udid"])
+    emit("Device: " + " · ".join(bits))
+    marker("detect", json.dumps(info))
+    marker("result", "ok")
+    return 0
+
+
+def _ipsw_list(product):
+    import json
+    import urllib.request
+    url = f"https://api.ipsw.me/v4/device/{product}?type=ipsw"
+    req = urllib.request.Request(url, headers={"User-Agent": "ios6-manager"})
+    with urllib.request.urlopen(req, timeout=40) as resp:
+        data = json.load(resp)
+    out = []
+    for f in data.get("firmwares", []):
+        out.append({"version": f.get("version"), "build": f.get("buildid"),
+                    "signed": bool(f.get("signed")), "url": f.get("url")})
+    return out
+
+
+def cmd_versions(kit, a):
+    """List the iOS versions the kit offers for a device, newest first."""
+    import json
+    product = a.device
+    out = []
+    fork = "Olsro" in a.repo or os.path.isfile(os.path.join(kit, "VERSION"))
+    run_sh = os.path.join(kit, "resources", "olsn0w", "run.sh")
+    if fork and os.path.isfile(run_sh):
+        try:
+            r = subprocess.run(["sh", run_sh, "list", "--product", product], cwd=kit,
+                               text=True, capture_output=True, timeout=240)
+            for ln in r.stdout.splitlines():
+                m = re.match(r"^\s*(\d+(?:\.\d+)*)\s+\((\w+)\)\s*$", ln)
+                if m and m.group(1).split(".")[0] in ("5", "6", "7", "8"):
+                    out.append({"version": m.group(1), "build": m.group(2), "source": "olsn0w"})
+        except Exception:
+            pass
+    if not out:
+        try:
+            out = [{"version": f["version"], "build": f["build"], "source": "ipsw.me"}
+                   for f in _ipsw_list(product) if f["version"]]
+        except Exception as ex:
+            emit(f"Could not list versions for {product}: {ex}")
+            marker("versions", "[]")
+            marker("result", "error")
+            return 1
+    emit(f"{product}: {len(out)} versions")
+    for v in out:
+        emit(f"  {v['version']} ({v['build']})")
+    marker("versions", json.dumps(out))
+    marker("result", "ok")
+    return 0
+
+
+def cmd_ipsw(kit, a):
+    """Download the IPSW for device/version into ipsw/ (cached)."""
+    import urllib.request
+    product, ver = a.device, a.version
+    if not ver:
+        emit("--version is required")
+        marker("result", "error")
+        return 2
+    try:
+        firm = _ipsw_list(product)
+    except Exception as ex:
+        emit(f"ipsw.me lookup failed: {ex}")
+        marker("result", "error")
+        return 1
+    hit = None
+    for f in firm:
+        if f["version"] == ver and (not a.build_id or f["build"] == a.build_id):
+            hit = f
+            break
+    if not hit or not hit.get("url"):
+        emit(f"No IPSW for {product} {ver} on ipsw.me")
+        marker("result", "error")
+        return 1
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    d = os.path.join(root, "ipsw")
+    os.makedirs(d, exist_ok=True)
+    dst = os.path.join(d, f"{product}_{hit['version']}_{hit['build']}_Restore.ipsw")
+    if os.path.isfile(dst) and os.path.getsize(dst) > 0:
+        emit(f"IPSW ready: {dst}")
+        marker("ipsw", dst)
+        marker("result", "ok")
+        return 0
+    emit(f"Downloading {product} iOS {hit['version']} ({hit['build']})")
+    part = dst + ".part"
+    try:
+        req = urllib.request.Request(hit["url"], headers={"User-Agent": "ios6-manager"})
+        with urllib.request.urlopen(req, timeout=120) as r, open(part, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            got = 0
+            last = 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+                got += len(chunk)
+                if total:
+                    pct = int(got * 100 / total)
+                    if pct != last:
+                        last = pct
+                        marker("progress", f"{pct}|IPSW {pct}%")
+        os.replace(part, dst)
+    except Exception as ex:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        emit(f"Download failed: {ex}")
+        marker("result", "error")
+        return 1
+    emit(f"IPSW saved: {dst}")
+    marker("ipsw", dst)
+    marker("result", "ok")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="legacy_ios_kit")
     ap.add_argument("--dir", default=find_kit())
     ap.add_argument("--repo", default="https://github.com/Olsro/Legacy-iOS-Kit")
     ap.add_argument("--script", default=None, help=argparse.SUPPRESS)
-    ap.add_argument("command", choices=("doctor", "update", "restore", "sshrd", "jailbreak", "shsh"))
+    ap.add_argument("command", choices=("doctor", "update", "restore", "sshrd", "jailbreak", "shsh",
+                                        "detect", "versions", "ipsw"))
     ap.add_argument("--device", default=os.environ.get("LIK_DEVICE", "iPhone6,1"))
     ap.add_argument("--ecid", default=os.environ.get("LIK_ECID"))
     ap.add_argument("--ipsw")
@@ -461,6 +641,12 @@ def main():
         emit(f"Legacy iOS Kit not found at {kit} (set LEGACY_KIT_DIR or run tools/fetch-upstream.sh).")
         marker("result", "error")
         return 127
+    if a.command == "detect":
+        return cmd_detect(kit, a)
+    if a.command == "versions":
+        return cmd_versions(kit, a)
+    if a.command == "ipsw":
+        return cmd_ipsw(kit, a)
     return {"restore": cmd_restore, "sshrd": cmd_sshrd, "jailbreak": cmd_jailbreak, "shsh": cmd_shsh}[a.command](kit, a)
 
 

@@ -124,6 +124,11 @@ STR = {
         "lik_ipsw_label": "IPSW file", "lik_shsh_label": "SHSH blob",
         "lik_browse": "Browse…", "lik_restore_ok": "Restore",
         "lik_pick_files": "Choose both an IPSW file and an SHSH blob.",
+        "lik_detect": "Detect device", "lik_device_row": "Connected device",
+        "lik_no_device": "not detected yet", "lik_version_row": "iOS version",
+        "lik_version_pick": "Choose a version…", "lik_versions_hint": "versions the kit offers for this device",
+        "step_lik_ipsw": "Fetching the IPSW",
+        "lik_ipsw_ready": "IPSW ready: {path}",
         "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "install_ipod": "Install iOS 6 (erases)",
         "stop": "Stop",
         "ios_switch_7": "Switch to iOS 7.1.2", "ios_switch_6": "Switch to iOS 6.1.4",
@@ -245,6 +250,11 @@ STR = {
         "lik_ipsw_label": "File IPSW", "lik_shsh_label": "SHSH blob",
         "lik_browse": "Chọn…", "lik_restore_ok": "Khôi phục",
         "lik_pick_files": "Hãy chọn cả file IPSW và SHSH blob.",
+        "lik_detect": "Dò thiết bị", "lik_device_row": "Thiết bị kết nối",
+        "lik_no_device": "chưa thấy thiết bị", "lik_version_row": "Phiên bản iOS",
+        "lik_version_pick": "Chọn phiên bản…", "lik_versions_hint": "các bản kit hỗ trợ cho thiết bị này",
+        "step_lik_ipsw": "Đang tải IPSW",
+        "lik_ipsw_ready": "Đã có IPSW: {path}",
         "setup_phone": "Set up my phone", "boot_phone": "Boot my phone", "install_ipod": "Cài iOS 6 (xoá máy)",
         "stop": "Dừng",
         "ios_switch_7": "Chuyển sang iOS 7.1.2", "ios_switch_6": "Chuyển sang iOS 6.1.4",
@@ -574,6 +584,8 @@ class RestoreDialog(Dialog):
 
     def _default_ipsw(self):
         import glob
+        if self.app.lik_ipsw and os.path.isfile(self.app.lik_ipsw):
+            return self.app.lik_ipsw
         for pattern in (os.path.join(ROOT, "ipsw", "iPhone6,1_*Restore.ipsw"),
                         os.path.join(self.app._kit_dir(), "*iPhone6,1*Restore.ipsw"),
                         os.path.expanduser("~/Downloads/*iPhone6,1*Restore.ipsw")):
@@ -621,6 +633,10 @@ class App(tk.Tk):
         self._hidden = True
         self.dev = DEVICES[0]
         self.se_ios = "6"
+        self.lik_dev = None
+        self.lik_vers = []
+        self.lik_version = None
+        self.lik_ipsw = None
         self._style()
         self._build()
         self.after(40, self._pump)
@@ -1027,6 +1043,8 @@ class App(tk.Tk):
             label = self.T("ios_switch_7") if self.se_ios == "6" else self.T("ios_switch_6")
             ttk.Button(self.subs_frame, text=label, style="Quiet.TButton", command=self._toggle_se_ios).grid(
                 row=2, column=2, sticky="e", padx=(16, 0))
+        if self.dev["source"] in ("lik", "likup"):
+            self._build_lik_device_ui(len(rows))
         self.subs_frame.grid_columnconfigure(1, weight=1)
 
         self.bar.pack_forget()
@@ -1041,6 +1059,104 @@ class App(tk.Tk):
     def _toggle_se_ios(self):
         self.se_ios = "7" if self.se_ios == "6" else "6"
         self._choose("se")
+
+    # ------------------------------------------------------------ legacy kit device / version picker
+    @staticmethod
+    def _lik_ver_label(v):
+        return f"{v['version']} ({v.get('build', '')})"
+
+    def _lik_dev_text(self):
+        d = self.lik_dev or {}
+        if not d.get("product"):
+            return self.T("lik_no_device")
+        bits = [d["product"]]
+        if d.get("mode"):
+            bits.append(d["mode"])
+        if d.get("ios"):
+            bits.append("iOS " + d["ios"])
+        if d.get("ecid"):
+            bits.append("ECID " + d["ecid"])
+        return " · ".join(bits)
+
+    def _build_lik_device_ui(self, row):
+        tk.Label(self.subs_frame, text=self.T("lik_device_row"), font=_font(11, "bold"), bg=CARD, fg=INK,
+                 width=12, anchor="w").grid(row=row, column=0, sticky="w", pady=4)
+        self.lik_dev_lbl = tk.Label(self.subs_frame, text=self._lik_dev_text(), font=_font(12), bg=CARD, fg=MUTED,
+                                    anchor="w")
+        self.lik_dev_lbl.grid(row=row, column=1, sticky="w", pady=4)
+        ttk.Button(self.subs_frame, text=self.T("lik_detect"), style="Quiet.TButton",
+                   command=self._lik_detect).grid(row=row, column=2, sticky="e", padx=(16, 0))
+        tk.Label(self.subs_frame, text=self.T("lik_version_row"), font=_font(11, "bold"), bg=CARD, fg=INK,
+                 width=12, anchor="w").grid(row=row + 1, column=0, sticky="w", pady=4)
+        self.lik_ver_var = tk.StringVar(value=self.lik_version or self.T("lik_version_pick"))
+        self.lik_ver_cb = ttk.Combobox(self.subs_frame, textvariable=self.lik_ver_var, state="readonly",
+                                       values=[self._lik_ver_label(v) for v in self.lik_vers])
+        self.lik_ver_cb.grid(row=row + 1, column=1, sticky="ew", pady=4)
+        self.lik_ver_cb.bind("<<ComboboxSelected>>", self._lik_version_chosen)
+        self._lik_detect()
+
+    def _lik_detect(self):
+        w = self._lik_wrapper()
+
+        def work():
+            info = {}
+            try:
+                out = subprocess.run([w, "detect"], cwd=ROOT, text=True, capture_output=True, timeout=40).stdout
+                for ln in out.splitlines():
+                    if ln.startswith("@@detect "):
+                        import json
+                        info = json.loads(ln[len("@@detect "):] or "{}")
+            except Exception:
+                info = {}
+            self.q.put(("lik_detect", info))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _lik_detect_done(self, info):
+        self.lik_dev = info or None
+        lbl = getattr(self, "lik_dev_lbl", None)
+        if lbl is not None and lbl.winfo_exists():
+            lbl.config(text=self._lik_dev_text())
+        product = (info or {}).get("product")
+        if product:
+            self.lik_vers = []
+            w = self._lik_wrapper()
+
+            def work():
+                vers = []
+                try:
+                    out = subprocess.run([w, "versions", "--device", product], cwd=ROOT, text=True,
+                                         capture_output=True, timeout=300).stdout
+                    for ln in out.splitlines():
+                        if ln.startswith("@@versions "):
+                            import json
+                            vers = json.loads(ln[len("@@versions "):] or "[]")
+                except Exception:
+                    vers = []
+                self.q.put(("lik_vers", (product, vers)))
+
+            threading.Thread(target=work, daemon=True).start()
+
+    def _lik_vers_done(self, product, vers):
+        if (self.lik_dev or {}).get("product") != product:
+            return
+        self.lik_vers = vers or []
+        cb = getattr(self, "lik_ver_cb", None)
+        if cb is not None and cb.winfo_exists():
+            cb.config(values=[self._lik_ver_label(v) for v in self.lik_vers])
+
+    def _lik_version_chosen(self, event=None):
+        sel = self.lik_ver_var.get()
+        ver = sel.split(" ")[0]
+        build = sel.partition("(")[2].rstrip(")")
+        self.lik_version = ver
+        product = (self.lik_dev or {}).get("product") or self._lik_device()
+        w = self._lik_wrapper()
+        cmd = [w, "ipsw", "--device", product, "--version", ver]
+        if build:
+            cmd += ["--build-id", build]
+        self.lik_ipsw = None
+        self._run_upstream("step_lik_ipsw", cmd, 1, lik_kind=True)
 
     def _build_actions(self):
         for w in self.action.winfo_children():
@@ -1184,6 +1300,10 @@ class App(tk.Tk):
                     self.btn_main.config(state="normal")
                     self.btn_boot.config(state="normal")
                     self.btn_stop.config(state="normal")
+                elif kind == "lik_detect":
+                    self._lik_detect_done(val)
+                elif kind == "lik_vers":
+                    self._lik_vers_done(*val)
         except queue.Empty:
             pass
         self.after(40, self._pump)
@@ -1367,6 +1487,8 @@ class App(tk.Tk):
                 elif tag == "headline":
                     title, _, sub = rest.partition("|")
                     self.q.put(("text", (title, sub)))
+                elif tag == "ipsw":
+                    self.lik_ipsw = rest.strip()
                 return None
             if n0ir_kind:
                 low = line.lower()
@@ -1422,7 +1544,7 @@ class App(tk.Tk):
         return "./tools/legacy-ios-kit-upstream.sh" if self.dev["source"] == "likup" else "./tools/legacy-ios-kit.sh"
 
     def _lik_device(self):
-        return os.environ.get("LIK_DEVICE", "iPhone6,1")
+        return (self.lik_dev or {}).get("product") or os.environ.get("LIK_DEVICE", "iPhone6,1")
 
     def _lik_cmd(self, *args):
         return [self._lik_wrapper(), *args, "--device", self._lik_device()]
