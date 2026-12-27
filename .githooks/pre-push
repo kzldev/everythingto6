@@ -1,0 +1,14 @@
+#!/bin/bash
+# Block pushing any history with a bot identity or bot trailer (AGENTS.md git rules).
+remote="$1"; url="$2"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  if git log --format='%an <%ae> %cn <%ce>' "$range" | grep -viE '^kzldev ' | grep -q .; then
+    echo "pre-push: non-kzldev author/committer in history" >&2; exit 1
+  fi
+  if git log --format='%B' "$range" | grep -qiE 'co-authored-by|signed-off-by|generated-by|assisted-by|capy\[bot\]|capy-ai|generated-by|assisted-by'; then
+    echo "pre-push: bot trailer or agent name in commit message" >&2; exit 1
+  fi
+done
+exit 0
