@@ -25,7 +25,7 @@ for i in $(seq 1 "$N"); do
   sleep 1  # debounce
   t0=$(now_ms)
   err=""
-  if pwn_once "$LOG_DIR/pwn-$i.out"; then pwn_ok=1; else pwn_ok=0; err=$(grep -v '^[' "$LOG_DIR/pwn-$i.out" | tail -1 | tr ',' ';' | cut -c1-80); fi
+  if pwn_once "$LOG_DIR/pwn-$i.out"; then pwn_ok=1; else pwn_ok=0; err=$(tail -1 "$LOG_DIR/pwn-$i.out" | tr ',' ';' | cut -c1-80); [ -n "$err" ] || err="gaster hung 50s (timeout)"; fi
   t1=$(now_ms); pwn_ms=$((t1 - t0))
   if [ "$pwn_ok" = 1 ]; then
     boot_ms=""; boot_ok=0; notes=""
