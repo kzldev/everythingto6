@@ -27,6 +27,7 @@ iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone tha
 | Wi-Fi | works, also after a reboot |
 | Bluetooth | works, no sound over Bluetooth yet |
 | Touch | works; dying after a screen lock is fixed; `boot-ios6.sh` restarts SpringBoard after boot |
+| Battery | the 10.2.1 gas gauge fills the icon and updates slowly; `BatteryHealth` reports `Fair`/`Check Battery` on the test phone and it can shut down early |
 | Location | not ported |
 | GPU acceleration | works: the screen and OpenGL ES 2.0 run on Apple's native A7 driver (`device/`); games not tested |
 | Installing IPAs | works over USB: `./install-ipa.sh APP.ipa` (32-bit, iOS 6 or older, not App Store encrypted) |
