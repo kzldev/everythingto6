@@ -36,6 +36,8 @@ iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone tha
 | Cellular | partly: the modem starts by itself, reads the SIM and stays registered; calls, SMS and mobile internet not tested |
 | Everything else (sensors) | not tested |
 
+Step-by-step guide (English and Tiếng Việt): [docs/TUTORIAL.md](docs/TUTORIAL.md).
+
 ## Manager app (macOS)
 
 `manager/ios6_manager.py` is a small Tk app in the style of Skeuse Manager (Python 3, standard library only). Pick iOS 6.1.4 on the card, then walk through Prepare / Build / DFU / Flash / Boot with the five-step sidebar, a DFU wizard with the Power + Home countdown and a live log.

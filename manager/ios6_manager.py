@@ -68,6 +68,7 @@ STR = {
         "dfu_fail": "The phone did not enter DFU mode. This is common on the first try: if you see the Apple logo, "
                     "the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "lang_switch": "Tiếng Việt",
+        "credit": "Made by kzldev, with Capy — based on Skeuse by KiwiOnGit.",
     },
     "vi": {
         "settings": "Cài đặt", "close": "Đóng", "select": "Chọn",
@@ -113,6 +114,7 @@ STR = {
         "dfu_fail": "Điện thoại chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; "
                     "nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
         "lang_switch": "English",
+        "credit": "Thực hiện bởi kzldev, cùng Capy — dựa trên Skeuse của KiwiOnGit.",
     },
 }
 
@@ -424,6 +426,7 @@ class App(tk.Tk):
         tk.Label(txt, text=self.T("pick_blurb"), font=_font(12), bg=CARD, fg=MUTED, anchor="w").pack(fill="x")
         ttk.Button(txt, text=self.T("select"), style="Accent.TButton", command=self._choose).pack(anchor="w", pady=(14, 0))
         tk.Label(row, text=self.T("pick_note"), font=_font(12), bg=BG, fg=MUTED, anchor="nw").pack(side="left", padx=32, pady=8)
+        tk.Label(pg, text=self.T("credit"), font=_font(11), bg=BG, fg=MUTED, anchor="w").pack(side="bottom", fill="x", padx=40, pady=(0, 22))
 
     def _build_settings(self):
         pg = self.settings = self._full_page()
@@ -443,6 +446,7 @@ class App(tk.Tk):
         ttk.Button(row, text=self.T("open_folder"), style="Quiet.TButton",
                    command=lambda: subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", ROOT])).pack(side="left")
         ttk.Button(row, text=self.T("lang_switch"), style="Quiet.TButton", command=self._toggle_lang).pack(side="left", padx=8)
+        tk.Label(pg, text=self.T("credit"), font=_font(11), bg=BG, fg=MUTED, anchor="w").pack(side="bottom", fill="x", padx=40, pady=(0, 22))
 
     def _toggle_lang(self):
         self.lang = "vi" if self.lang == "en" else "en"
