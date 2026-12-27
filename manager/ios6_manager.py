@@ -4,6 +4,7 @@ Standard-library Tk, same look as Skeuse Manager: light cards, dark steps sideba
 English and Vietnamese."""
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -69,6 +70,11 @@ STR = {
                     "the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "lang_switch": "Tiếng Việt",
         "credit": "Made by kzldev, with Capy — based on Skeuse by KiwiOnGit.",
+        "needs_title": "What this Mac still needs",
+        "need_xcode": "Xcode command line tools", "need_ldid": "Homebrew ldid",
+        "need_kit": "Legacy iOS Kit (bin/macos)", "need_fw": "Firmware files in ipsw/",
+        "need_keys": "Boot keys (boot/keys.txt)",
+        "run_setup": "Run macOS setup", "dl_fw": "Download firmware", "write_keys": "Write boot keys",
     },
     "vi": {
         "settings": "Cài đặt", "close": "Đóng", "select": "Chọn",
@@ -115,6 +121,11 @@ STR = {
                     "nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
         "lang_switch": "English",
         "credit": "Thực hiện bởi kzldev, cùng Capy — dựa trên Skeuse của KiwiOnGit.",
+        "needs_title": "Máy này còn thiếu gì",
+        "need_xcode": "Xcode command line tools", "need_ldid": "ldid (Homebrew)",
+        "need_kit": "Legacy iOS Kit (bin/macos)", "need_fw": "Firmware trong ipsw/",
+        "need_keys": "Key boot (boot/keys.txt)",
+        "run_setup": "Chạy setup macOS", "dl_fw": "Tải firmware", "write_keys": "Ghi key boot",
     },
 }
 
@@ -446,7 +457,31 @@ class App(tk.Tk):
         ttk.Button(row, text=self.T("open_folder"), style="Quiet.TButton",
                    command=lambda: subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", ROOT])).pack(side="left")
         ttk.Button(row, text=self.T("lang_switch"), style="Quiet.TButton", command=self._toggle_lang).pack(side="left", padx=8)
+        tk.Label(pg, text=self.T("needs_title"), font=_font(14, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", padx=40, pady=(14, 4))
+        for key, ok in self._needs():
+            r = tk.Frame(pg, bg=BG)
+            r.pack(fill="x", padx=40, pady=1)
+            tk.Label(r, text="✓" if ok else "•", font=_font(12, "bold"), bg=BG, fg=OK if ok else WARN, width=2).pack(side="left")
+            tk.Label(r, text=self.T(key), font=_font(12), bg=BG, fg=INK if ok else MUTED, anchor="w").pack(side="left")
+        brow = tk.Frame(pg, bg=BG)
+        brow.pack(anchor="w", padx=40, pady=(12, 0))
+        ttk.Button(brow, text=self.T("run_setup"), style="Quiet.TButton",
+                   command=lambda: self._run_step("run_setup", [["bash", "tools/setup-macos.sh"]])).pack(side="left")
+        ttk.Button(brow, text=self.T("dl_fw"), style="Quiet.TButton",
+                   command=lambda: self._run_step("dl_fw", [["bash", "tools/fetch-ipsw.sh"]])).pack(side="left", padx=8)
+        ttk.Button(brow, text=self.T("write_keys"), style="Quiet.TButton",
+                   command=lambda: self._run_step("write_keys", [["bash", "tools/keys-5s.sh"]])).pack(side="left")
         tk.Label(pg, text=self.T("credit"), font=_font(11), bg=BG, fg=MUTED, anchor="w").pack(side="bottom", fill="x", padx=40, pady=(0, 22))
+
+    def _needs(self):
+        fw = [os.path.join(ROOT, "ipsw", f) for f in ("iPhone5,1_6.1.4_10B350.ipsw", "iPhone6,1_10.2.1_14D27.ipsw", "iPhone8,4_10.2.1_14D27.ipsw")]
+        return [
+            ("need_xcode", shutil.which("xcode-select") is not None),
+            ("need_ldid", shutil.which("ldid") is not None),
+            ("need_kit", os.path.exists(IRECOVERY)),
+            ("need_fw", all(os.path.exists(f) for f in fw)),
+            ("need_keys", os.path.exists(os.path.join(ROOT, "boot", "keys.txt"))),
+        ]
 
     def _toggle_lang(self):
         self.lang = "vi" if self.lang == "en" else "en"
@@ -493,7 +528,7 @@ class App(tk.Tk):
         self._hidden = False
 
     def _run_step(self, title_key, cmds, dfu=False):
-        if self.picker.winfo_ismapped():
+        if self.picker.winfo_ismapped() or self.settings.winfo_ismapped():
             self._restore_main()
         self.card.pack_forget()
         self.step_lbl.config(text=self.T("one_step_lbl"))
