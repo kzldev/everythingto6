@@ -54,7 +54,7 @@ STEP_KEYS = ["prepare", "build", "dfu", "flash", "boot"]
 
 STR = {
     "en": {
-        "settings": "Settings", "close": "Close", "select": "Select",
+        "settings": "Settings", "close": "Close", "select": "Select", "coming_soon": "Coming soon",
         "brand_sub": "Multi-device", "lang_switch": "Tiếng Việt",
         "pick_title": "Which device is this for?",
         "pick_sub": "Pick the device to put iOS 6 on. Each uses the tool built for its hardware.",
@@ -185,7 +185,7 @@ STR = {
         "run_setup": "Run the setup script", "dl_fw": "Download firmware", "write_keys": "Write boot keys",
     },
     "vi": {
-        "settings": "Cài đặt", "close": "Đóng", "select": "Chọn",
+        "settings": "Cài đặt", "close": "Đóng", "select": "Chọn", "coming_soon": "Sắp ra mắt",
         "brand_sub": "Đa thiết bị", "lang_switch": "English",
         "pick_title": "Bạn muốn cài cho thiết bị nào?",
         "pick_sub": "Chọn thiết bị để cài iOS 6. Mỗi máy dùng công cụ dựng riêng cho phần cứng của nó.",
@@ -851,10 +851,11 @@ class App(tk.Tk):
 
         bottom = tk.Frame(card, bg=CARD)
         bottom.pack(fill="x", pady=(7, 0))
-        tk.Label(bottom, text=self.T("src_" + dev["source"]), font=_font(10, "bold"),
+        tk.Label(bottom, text=self.T("coming_soon") if off else self.T("src_" + dev["source"]),
+                 font=_font(10, "bold"),
                  bg="#eef0f5" if off else SRC_BG[dev["source"]],
-                 fg="#9aa1b3" if off else SRC_FG[dev["source"]], padx=8, pady=2).pack(side="left")
-        btn = ttk.Button(bottom, text=self.T("select"), style="Card.TButton",
+                 fg="#7c8497" if off else SRC_FG[dev["source"]], padx=8, pady=2).pack(side="left")
+        btn = ttk.Button(bottom, text=self.T("coming_soon") if off else self.T("select"), style="Card.TButton",
                          command=lambda k=dev["key"]: self._choose(k))
         if off:
             btn.state(["disabled"])
