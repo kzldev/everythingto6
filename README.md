@@ -41,19 +41,30 @@ Step-by-step guide (English and Tiếng Việt): [TUTORIAL.md](TUTORIAL.md).
 
 ## Manager app (macOS and Linux)
 
-`manager/ios6_manager.py` is a small Tk app in the style of Skeuse Manager (Python 3, standard library only; runs on macOS and Linux). Pick iOS 6.1.4 on the card, then walk through Prepare / Build / DFU / Flash / Boot with the five-step sidebar, a DFU wizard with the Power + Home countdown and a live log.
+`manager/ios6_manager.py` is a multi-device Tk app in the style of Skeuse Manager (Python 3, standard library only; runs on macOS and Linux). Pick a device card, then walk through Prepare / Build / DFU / Flash / Boot with the five-step sidebar, a DFU wizard with the Power + Home countdown and a live log.
+
+| Device card | iOS | Tool behind it |
+| --- | --- | --- |
+| iPhone 5s (iPhone6,1 / n51ap) | 6.1.4 | this repo's scripts |
+| iPhone SE (iPhone8,4 / n69ap) | 6.1.4, 7.1.2 | [Skeuse Manager](https://github.com/KiwiOnGit/SkeuseManager) |
+| iPhone 6s (iPhone8,1 / n71ap) | 6.1.4 (experimental) | Skeuse Manager |
+| iPhone 6s Plus (iPhone8,2 / n66ap) | 6.1.4 (experimental) | Skeuse Manager |
+| iPod touch 6 (iPod7,1 / n102ap) | 6.1.4 | [n0ir](https://github.com/Dani-error/n0ir) |
 
 ```sh
 python3 manager/ios6_manager.py
 ```
 
-- **Boot my phone** runs `./boot-ios6.sh full`; **Set up my phone** runs prepare, build, storage check, both flash passes and boot.
-- **One step at a time**: `Prepare`, `Build iBoot`, `Build kernel`, `Build rootfs`, `Check storage`, `Flash (one pass)`, `Boot iOS 6`, `Update tools` (`git pull` + `tools/setup-macos.sh`).
+- **iPhone 5s**: **Boot my phone** runs `./boot-ios6.sh full`; **Set up my phone** runs prepare, build, storage check, both flash passes and boot.
+- **iPhone SE / 6s / 6s Plus**: the manager calls `tools/skeuse.sh`, a headless wrapper over Skeuse Manager's own install, boot, check and update pipelines. **Set up my phone** runs Skeuse Manager's install (hacktivation, erases the phone); **Boot my phone** tethers it; one-step buttons run doctor, build the system, check activation, update in place and boot.
+- **iPod touch 6**: the manager calls `tools/n0ir.sh`, a wrapper around n0ir's CLI (`install --erase --yes`, `boot`, `prepare`, `doctor`, `info`, `jailbreak`).
+- The wrappers find the upstream checkouts in `SKEUSE_DIR` / `N0IR_DIR`, `~/.capy/work/…`, `~/…`, or `third_party/`. **Settings → Clone / update upstream tools** (`tools/fetch-upstream.sh`) clones or updates both and creates n0ir's venv.
+- **One step at a time**: on the 5s, `Prepare`, `Build iBoot`, `Build kernel`, `Build rootfs`, `Check storage`, `Flash (one pass)`, `Boot iOS 6`, `Update tools` (`git pull` + `tools/setup-macos.sh`); on the other devices the matching upstream steps.
 - **Language**: English / Tiếng Việt (saved in `~/.ios6_manager_lang`).
 - **Settings** runs `tools/setup-macos.sh` on macOS and `tools/setup-linux.sh` on Linux.
 - **Windows**: not supported natively; WSL2 notes are in [docs/WINDOWS.md](docs/WINDOWS.md).
-- **Show details** reveals the log; **Settings** shows the folders and a checklist of what this Mac still needs (Xcode tools, ldid, Legacy iOS Kit, firmware, boot keys) with buttons to run the setup, download firmware, write the keys and open the project folder.
-- After booting, `./boot-ios6.sh full` waits for SSH and restarts SpringBoard so touch works.
+- **Show details** reveals the log; **Settings** shows the folders and a checklist of what this Mac still needs (Xcode tools, ldid, Legacy iOS Kit, firmware, boot keys, Skeuse Manager, n0ir) with buttons to run the setup, download firmware, write the keys, open the project folder and clone the upstream tools.
+- After booting the 5s, `./boot-ios6.sh full` waits for SSH and restarts SpringBoard so touch works.
 
 ## Requirements
 
