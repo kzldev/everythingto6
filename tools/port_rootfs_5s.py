@@ -131,4 +131,12 @@ else: print("cellular: CommCenter 10, but NO modem firmware (work/bb/fw): no net
 os.makedirs(S(OFF), exist_ok=True); own[OFF] = [0, 0, 0o755, stat.S_IFDIR]
 for x in ("com.skeuse.seploader", "com.skeuse.aoploader", "com.skeuse.mtlcd"):
     if os.path.exists(S(f"{LD}/{x}.plist")): os.rename(S(f"{LD}/{x}.plist"), S(f"{OFF}/{x}.plist")); own[f"{OFF}/{x}.plist"] = own.pop(f"{LD}/{x}.plist"); print("disabled:", x)
+# Finder/iTunes media sync: Skeuse parks itdbprep to avoid a SpringBoard wait after a language change,
+# but the host needs it to post-process the music library during a sync.
+p = f"{LD}/com.apple.itdbprep.server.plist"; bk = ".skeuse_backup/disabled_daemons/com.apple.itdbprep.server.plist"
+if os.path.exists(S(bk)) and not os.path.exists(S(p)): put(p, open(S(bk), "rb").read()); print("media sync: itdbprep restored")
+# Finder/iTunes creates an escrow bag while pairing; lockdownd needs Apple's keystore entitlement for it.
+LDID = os.path.join(os.environ.get("THEOS", os.path.expanduser("~/theos")), "toolchain/darwin/arm64/bin/ldid" if os.path.isdir(os.path.join(os.environ.get("THEOS", os.path.expanduser("~/theos")), "toolchain/darwin/arm64/bin")) else "toolchain/linux/iphone/bin/ldid")
+p = "usr/libexec/lockdownd"
+if os.path.exists(S(p)) and os.path.exists("device/lockdownd.ent.plist"): subprocess.run([LDID, "-Sdevice/lockdownd.ent.plist", S(p)], check=True); print("lockdownd: escrow entitlement")
 json.dump(own, open(a.owners, "w")); print("\n".join("WARNING: " + x for x in warn))

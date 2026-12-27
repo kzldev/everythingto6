@@ -31,6 +31,7 @@ iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone tha
 | Location | not ported |
 | GPU acceleration | works: the screen and OpenGL ES 2.0 run on Apple's native A7 driver (`device/`); games not tested |
 | Installing IPAs | works over USB: `./install-ipa.sh APP.ipa` (32-bit, iOS 6 or older, not App Store encrypted) |
+| Music upload (Finder / iTunes) | fix staged: `itdbprepserver` restored in the rootfs and `lockdownd` signed with `com.apple.keystore.escrow.create`; rebuild and reflash to test |
 | Camera | front works (preview and photos); rear takes 8 MP frames and focuses, picture not checked yet; no flash or torch |
 | Touch ID | SEP runs, sensor answers and is calibrated, unlock tweak installed; enrolling a finger not tested yet |
 | Video decoding | works in hardware: H.264 on the A7's own decoder, 1080p at about 97 pictures/s; MPEG-4 part not tested |
