@@ -36,7 +36,7 @@ iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone tha
 | Cellular | partly: the modem starts by itself, reads the SIM and stays registered; calls, SMS and mobile internet not tested |
 | Everything else (sensors) | not tested |
 
-Step-by-step guide (English and Tiếng Việt): [docs/TUTORIAL.md](docs/TUTORIAL.md).
+Step-by-step guide (English and Tiếng Việt): [TUTORIAL.md](TUTORIAL.md).
 
 ## Manager app (macOS)
 
