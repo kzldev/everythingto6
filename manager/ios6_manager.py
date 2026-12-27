@@ -262,6 +262,7 @@ class App(tk.Tk):
         self.bar_lbl.pack(fill="x", padx=22, pady=(0, 12))
 
         self.action = tk.Frame(main, bg=BG)
+        self.step_frame = tk.Frame(main, bg=BG)
         self.btn_main = ttk.Button(self.action, text="Set up my phone", style="Accent.TButton", command=self._setup)
         self.btn_boot = ttk.Button(self.action, text="Boot my phone", style="Quiet.TButton", command=self._boot_only)
         self.btn_stop = ttk.Button(self.action, text="Stop", style="Quiet.TButton", command=self._stop)
@@ -359,6 +360,39 @@ class App(tk.Tk):
         self.main_frame.pack(side="left", fill="both", expand=True)
         self._hidden = False
 
+    def _run_step(self, title, cmds, dfu=False):
+        if self.picker.winfo_ismapped():
+            self._restore_main()
+        self.card.pack_forget()
+        self.step_lbl.config(text="ONE STEP")
+        self.title_lbl.config(text=title)
+        self.sub_lbl.config(text="Runs " + ", ".join(" ".join(c) if isinstance(c, list) else c.__name__ for c in cmds) + ".")
+
+        def job():
+            if dfu and not self._ask_dfu():
+                self.q.put(("done", None))
+                return
+            for c in cmds:
+                rc = c() if callable(c) else self._spawn(c)
+                if rc != 0:
+                    self.q.put(("done", None))
+                    return
+            self.q.put(("done", None))
+        self._start_job(job)
+
+    def _check_storage(self):
+        def write_ok():
+            os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
+            open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
+            return 0
+        self._run_step("Check storage (read-only)", [["./boot-ssh.sh", "check"], ["./disk-check.sh"], write_ok], dfu=True)
+
+    def _flash_once(self):
+        self._run_step("Flash iOS 6 (one pass)", [["./boot-ssh.sh", "install"], ["./flash-ios6.sh"]], dfu=True)
+
+    def _update_tools(self):
+        self._run_step("Update tools", [["git", "pull", "--ff-only"], ["bash", "tools/setup-macos.sh"]])
+
     def _choose(self):
         self._restore_main()
         self.cur = -1
@@ -386,6 +420,23 @@ class App(tk.Tk):
         self.action.pack(fill="x", padx=36, pady=(18, 0))
         for b in (self.btn_main, self.btn_boot, self.btn_stop):
             b.pack(side="left", padx=(0, 10))
+        if not self.step_frame.winfo_children():
+            self.step_frame.pack(fill="x", padx=36, pady=(18, 0))
+            tk.Label(self.step_frame, text="One step at a time", font=_font(12, "bold"), bg=BG, fg=INK, anchor="w").pack(fill="x", pady=(0, 6))
+            grid = tk.Frame(self.step_frame, bg=BG)
+            grid.pack(fill="x")
+            buttons = [
+                ("Prepare", lambda: self._run_step("Prepare", [["./prepare.sh"]])),
+                ("Build iBoot", lambda: self._run_step("Build iBoot", [["./build-iboot.sh"]])),
+                ("Build kernel", lambda: self._run_step("Build kernel", [["./build-kernel.sh"]])),
+                ("Build rootfs", lambda: self._run_step("Build rootfs", [["./build-rootfs.sh"]])),
+                ("Check storage", self._check_storage),
+                ("Flash (one pass)", self._flash_once),
+                ("Boot iOS 6", self._boot_only),
+                ("Update tools", self._update_tools),
+            ]
+            for i, (label, fn) in enumerate(buttons):
+                ttk.Button(grid, text=label, style="Quiet.TButton", command=fn).grid(row=i // 4, column=i % 4, sticky="w", padx=(0, 10), pady=4)
 
     # ------------------------------------------------------------ welcome / run
     def _boot_ready(self):

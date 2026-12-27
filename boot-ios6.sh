@@ -30,3 +30,8 @@ sn=$("$B/irecovery" -q 2>/dev/null | sed -n 's/^SNON: *//p' | tr -d ' \r') || sn
 echo "[3/4] DeviceTree"; "$B/irecovery" -f DeviceTree.img4; "$B/irecovery" -c devicetree
 echo "[4/4] $KC"; "$B/irecovery" -f "$KC"; "$B/irecovery" -c bootx || true
 echo ">> Sent. Photograph the text on the phone's screen. To exit: hold Power+Home until the Apple logo."
+if [ "$M" = stage3 ]; then
+  . "$P/tools/ssh6.sh"
+  echo ">> Waiting for iOS 6 SSH, then restarting SpringBoard to fix touch..."
+  for i in $(seq 45); do S 'killall SpringBoard' 2>/dev/null && { echo ">> SpringBoard restarted: touch works"; break; }; sleep 2; done
+fi

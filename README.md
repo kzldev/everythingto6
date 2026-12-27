@@ -134,7 +134,9 @@ python3 manager/ios6_manager.py
 
 - **Boot my phone** runs `./boot-ios6.sh full`.
 - **Set up my phone (erases it)** runs `./prepare.sh`, `build-iboot.sh`, `build-kernel.sh`, `build-rootfs.sh`, the read-only storage check (`boot-ssh.sh check`, `disk-check.sh`), then the two `boot-ssh.sh install` + `flash-ios6.sh` passes, and finally boots iOS 6.
+- `Prepare`, `Build iBoot`, `Build kernel`, `Build rootfs`, `Check storage`, `Flash (one pass)`, `Boot iOS 6` and `Update tools` run each step on its own.
 - `Settings` shows the project folder, Legacy iOS Kit path and build output locations; the `Show details` link reveals the log.
+- After booting, `./boot-ios6.sh full` waits for SSH and restarts SpringBoard so touch works.
 
 ## Credits
 
