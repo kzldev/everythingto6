@@ -70,11 +70,11 @@ STR = {
                     "the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "lang_switch": "Tiếng Việt",
         "credit": "Made by kzldev, with Capy — based on Skeuse by KiwiOnGit.",
-        "needs_title": "What this Mac still needs",
-        "need_xcode": "Xcode command line tools", "need_ldid": "Homebrew ldid",
-        "need_kit": "Legacy iOS Kit (bin/macos)", "need_fw": "Firmware files in ipsw/",
-        "need_keys": "Boot keys (boot/keys.txt)",
-        "run_setup": "Run macOS setup", "dl_fw": "Download firmware", "write_keys": "Write boot keys",
+        "needs_title": "What this computer still needs",
+        "need_xcode": "Xcode command line tools", "need_clang": "clang and make",
+        "need_ldid": "ldid", "need_kit": "Legacy iOS Kit",
+        "need_fw": "Firmware files in ipsw/", "need_keys": "Boot keys (boot/keys.txt)",
+        "run_setup": "Run the setup script", "dl_fw": "Download firmware", "write_keys": "Write boot keys",
     },
     "vi": {
         "settings": "Cài đặt", "close": "Đóng", "select": "Chọn",
@@ -122,10 +122,10 @@ STR = {
         "lang_switch": "English",
         "credit": "Thực hiện bởi kzldev, cùng Capy — dựa trên Skeuse của KiwiOnGit.",
         "needs_title": "Máy này còn thiếu gì",
-        "need_xcode": "Xcode command line tools", "need_ldid": "ldid (Homebrew)",
-        "need_kit": "Legacy iOS Kit (bin/macos)", "need_fw": "Firmware trong ipsw/",
-        "need_keys": "Key boot (boot/keys.txt)",
-        "run_setup": "Chạy setup macOS", "dl_fw": "Tải firmware", "write_keys": "Ghi key boot",
+        "need_xcode": "Xcode command line tools", "need_clang": "clang và make",
+        "need_ldid": "ldid", "need_kit": "Legacy iOS Kit",
+        "need_fw": "Firmware trong ipsw/", "need_keys": "Key boot (boot/keys.txt)",
+        "run_setup": "Chạy script setup", "dl_fw": "Tải firmware", "write_keys": "Ghi key boot",
     },
 }
 
@@ -466,17 +466,26 @@ class App(tk.Tk):
         brow = tk.Frame(pg, bg=BG)
         brow.pack(anchor="w", padx=40, pady=(12, 0))
         ttk.Button(brow, text=self.T("run_setup"), style="Quiet.TButton",
-                   command=lambda: self._run_step("run_setup", [["bash", "tools/setup-macos.sh"]])).pack(side="left")
+                   command=lambda: self._run_step("run_setup", [["bash", self._setup_script()]])).pack(side="left")
         ttk.Button(brow, text=self.T("dl_fw"), style="Quiet.TButton",
                    command=lambda: self._run_step("dl_fw", [["bash", "tools/fetch-ipsw.sh"]])).pack(side="left", padx=8)
         ttk.Button(brow, text=self.T("write_keys"), style="Quiet.TButton",
                    command=lambda: self._run_step("write_keys", [["bash", "tools/keys-5s.sh"]])).pack(side="left")
         tk.Label(pg, text=self.T("credit"), font=_font(11), bg=BG, fg=MUTED, anchor="w").pack(side="bottom", fill="x", padx=40, pady=(0, 22))
 
+    def _setup_script(self):
+        return "tools/setup-macos.sh" if sys.platform == "darwin" else "tools/setup-linux.sh"
+
     def _needs(self):
         fw = [os.path.join(ROOT, "ipsw", f) for f in ("iPhone5,1_6.1.4_10B350.ipsw", "iPhone6,1_10.2.1_14D27.ipsw", "iPhone8,4_10.2.1_14D27.ipsw")]
+        if sys.platform == "darwin":
+            compilers = shutil.which("xcode-select") is not None
+            ckey = "need_xcode"
+        else:
+            compilers = shutil.which("clang") is not None and shutil.which("make") is not None
+            ckey = "need_clang"
         return [
-            ("need_xcode", shutil.which("xcode-select") is not None),
+            (ckey, compilers),
             ("need_ldid", shutil.which("ldid") is not None),
             ("need_kit", os.path.exists(IRECOVERY)),
             ("need_fw", all(os.path.exists(f) for f in fw)),

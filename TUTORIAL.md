@@ -10,7 +10,7 @@ English is first, Tiếng Việt is below.
 
 ### What you need
 
-- A Mac with Apple silicon (macOS 13 or newer), about 30 GB free.
+- A Mac with Apple silicon (macOS 13 or newer) or a Linux x86_64 PC, about 30 GB free.
 - An iPhone 5s — **iPhone6,1 / n51ap only** — and a USB cable (USB-A is the most reliable).
 - Python 3 with Tk (the macOS system Python or Homebrew `python-tk`), and Xcode command line tools + Homebrew `ldid`.
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) at `~/Legacy-iOS-Kit`.
@@ -97,7 +97,7 @@ echo "checked" > work/flash/CHECK_OK
 
 ### Cần gì
 
-- Mac chip Apple silicon (macOS 13+), trống khoảng 30 GB.
+- Mac chip Apple silicon (macOS 13+) hoặc PC Linux x86_64, trống khoảng 30 GB.
 - iPhone 5s — **chỉ iPhone6,1 / n51ap** — và cáp USB (cáp USB-A ổn định nhất).
 - Python 3 có Tk, Xcode command line tools và Homebrew `ldid`.
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) ở `~/Legacy-iOS-Kit`.

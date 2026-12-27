@@ -38,9 +38,9 @@ iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone tha
 
 Step-by-step guide (English and Tiếng Việt): [TUTORIAL.md](TUTORIAL.md).
 
-## Manager app (macOS)
+## Manager app (macOS and Linux)
 
-`manager/ios6_manager.py` is a small Tk app in the style of Skeuse Manager (Python 3, standard library only). Pick iOS 6.1.4 on the card, then walk through Prepare / Build / DFU / Flash / Boot with the five-step sidebar, a DFU wizard with the Power + Home countdown and a live log.
+`manager/ios6_manager.py` is a small Tk app in the style of Skeuse Manager (Python 3, standard library only; runs on macOS and Linux). Pick iOS 6.1.4 on the card, then walk through Prepare / Build / DFU / Flash / Boot with the five-step sidebar, a DFU wizard with the Power + Home countdown and a live log.
 
 ```sh
 python3 manager/ios6_manager.py
@@ -49,6 +49,7 @@ python3 manager/ios6_manager.py
 - **Boot my phone** runs `./boot-ios6.sh full`; **Set up my phone** runs prepare, build, storage check, both flash passes and boot.
 - **One step at a time**: `Prepare`, `Build iBoot`, `Build kernel`, `Build rootfs`, `Check storage`, `Flash (one pass)`, `Boot iOS 6`, `Update tools` (`git pull` + `tools/setup-macos.sh`).
 - **Language**: English / Tiếng Việt (saved in `~/.ios6_manager_lang`).
+- **Settings** runs `tools/setup-macos.sh` on macOS and `tools/setup-linux.sh` on Linux.
 - **Show details** reveals the log; **Settings** shows the folders and a checklist of what this Mac still needs (Xcode tools, ldid, Legacy iOS Kit, firmware, boot keys) with buttons to run the setup, download firmware, write the keys and open the project folder.
 - After booting, `./boot-ios6.sh full` waits for SSH and restarts SpringBoard so touch works.
 
