@@ -50,6 +50,7 @@ python3 manager/ios6_manager.py
 - **One step at a time**: `Prepare`, `Build iBoot`, `Build kernel`, `Build rootfs`, `Check storage`, `Flash (one pass)`, `Boot iOS 6`, `Update tools` (`git pull` + `tools/setup-macos.sh`).
 - **Language**: English / Tiếng Việt (saved in `~/.ios6_manager_lang`).
 - **Settings** runs `tools/setup-macos.sh` on macOS and `tools/setup-linux.sh` on Linux.
+- **Windows**: not supported natively; WSL2 notes are in [docs/WINDOWS.md](docs/WINDOWS.md).
 - **Show details** reveals the log; **Settings** shows the folders and a checklist of what this Mac still needs (Xcode tools, ldid, Legacy iOS Kit, firmware, boot keys) with buttons to run the setup, download firmware, write the keys and open the project folder.
 - After booting, `./boot-ios6.sh full` waits for SSH and restarts SpringBoard so touch works.
 
