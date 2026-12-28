@@ -167,6 +167,8 @@ STR = {
         "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
         "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
         "step_counter": "STEP {n} / 5",
+        "st_dfu_fail": "DFU did not succeed.",
+        "st_dfu_fail_sub": "Enter DFU again (Power+Home about 10 s, release Power, keep Home about 10 s), then press Try again.",
         "st_need_dfu": "Put the phone into DFU mode to continue.",
         "st_need_dfu_sub": "Hold Power+Home for about 10 s, release Power, keep Home about 10 s more.",
         "st_usb": "Cannot reach the phone.",
@@ -319,6 +321,8 @@ STR = {
         "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
         "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
         "step_counter": "BƯỚC {n} / 5",
+        "st_dfu_fail": "Vào DFU chưa thành công.",
+        "st_dfu_fail_sub": "Hãy vào lại DFU (giữ Power+Home khoảng 10 giây, nhả Power, giữ Home khoảng 10 giây nữa) rồi bấm Thử lại.",
         "st_need_dfu": "Đưa máy về DFU để tiếp tục.",
         "st_need_dfu_sub": "Giữ Power+Home khoảng 10 giây, nhả Power, giữ Home khoảng 10 giây nữa.",
         "st_usb": "Chưa kết nối được với máy.",
@@ -1409,6 +1413,13 @@ class App(tk.Tk):
             txt = T(key)
             self.after(0, lambda: self._toast(txt))
 
+    def _retry_setup(self):
+        d = Dialog(self, self.T("st_fail"), 460)
+        d.text(self.T("st_fail_sub"))
+        d.buttons([(self.T("cancel"), False, False), (self.T("try_again"), True, True)])
+        if d.show():
+            self._setup()
+
     def _open_dfu_hint(self):
         try:
             DfuWizard(self).show()
@@ -1424,6 +1435,10 @@ class App(tk.Tk):
     def _status_from_line(self, line):
         s = line.strip()
         low = s.lower()
+        if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
+            self._status("st_dfu_fail", "st_dfu_fail_sub")
+            self.after(0, lambda: self._toast(self.T("st_dfu_fail")))
+            return
         if "waiting for the phone in dfu" in low:
             self._status("st_need_dfu", "st_need_dfu_sub")
             if not getattr(self, "_dfu_hint_open", False):
@@ -1634,6 +1649,7 @@ class App(tk.Tk):
         def fail(rc=1):
             self.q.put(("text", (self.T("st_fail"), self.T("st_fail_sub"))))
             self.q.put(("done", rc))
+            self.after(0, self._retry_setup)
             return rc
 
         def job():
