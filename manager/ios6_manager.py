@@ -523,63 +523,130 @@ class Dialog(tk.Toplevel):
         return self.result
 
 
-class TaskCard(tk.Toplevel):
-    """Floating task card: step title, status, spinner and progress, on top of the main window."""
+class TaskCard(tk.Frame):
+    """Overlay task card: step counter, per-step checklist with spinners, status and progress bars."""
+
+    BG = "#1c2537"
+    BORDER = "#5b9bff"
+    DIM = "#7b869c"
+    DONE = "#57d38c"
+    ERR = "#ff6b6b"
 
     def __init__(self, app):
-        super().__init__(app)
+        super().__init__(app, bg=TaskCard.BORDER, padx=2, pady=2)
         self.app = app
-        self.overrideredirect(True)
-        try:
-            self.attributes("-topmost", True)
-        except tk.TclError:
-            pass
-        self.configure(bg="#171a22")
-        box = tk.Frame(self, bg="#171a22", padx=16, pady=12)
-        box.pack(fill="both", expand=True)
-        top = tk.Frame(box, bg="#171a22")
-        top.pack(fill="x")
-        self.cv = tk.Canvas(top, width=26, height=26, bg="#171a22", highlightthickness=0)
-        self.cv.pack(side="left")
-        self.title = tk.Label(top, text="", fg="#ffffff", bg="#171a22", font=_font(13, "bold"), anchor="w")
-        self.title.pack(side="left", padx=(10, 0))
-        self.sub = tk.Label(box, text="", fg="#c8cedd", bg="#171a22", font=_font(11), anchor="w", justify="left",
-                            wraplength=360)
-        self.sub.pack(fill="x", pady=(8, 0))
-        self.bar = ttk.Progressbar(box, maximum=100, length=360)
-        self.bar.pack(fill="x", pady=(8, 0))
+        inner = tk.Frame(self, bg=TaskCard.BG, padx=18, pady=14)
+        inner.pack(fill="both", expand=True)
+        self.counter = tk.Label(inner, text="", fg=TaskCard.BORDER, bg=TaskCard.BG, font=_font(15, "bold"),
+                                anchor="w")
+        self.counter.pack(fill="x")
+        self.items = []
+        for key in STEP_KEYS:
+            row = tk.Frame(inner, bg=TaskCard.BG)
+            row.pack(fill="x", pady=1)
+            cv = tk.Canvas(row, width=20, height=20, bg=TaskCard.BG, highlightthickness=0)
+            cv.pack(side="left")
+            lb = tk.Label(row, text=app.T("step_" + key), fg=TaskCard.DIM, bg=TaskCard.BG, font=_font(12), anchor="w")
+            lb.pack(side="left", padx=(8, 0))
+            self.items.append((cv, lb))
+        self.title = tk.Label(inner, text="", fg="#ffffff", bg=TaskCard.BG, font=_font(15, "bold"), anchor="w",
+                              justify="left", wraplength=380)
+        self.title.pack(fill="x", pady=(12, 0))
+        self.sub = tk.Label(inner, text="", fg="#c8cedd", bg=TaskCard.BG, font=_font(11), anchor="w",
+                            justify="left", wraplength=380)
+        self.sub.pack(fill="x", pady=(2, 0))
+        self.overall = ttk.Progressbar(inner, maximum=len(STEP_KEYS), length=380)
+        self.overall.pack(fill="x", pady=(12, 0))
+        self.bar = ttk.Progressbar(inner, maximum=100, length=380)
+        self.bar.pack(fill="x", pady=(6, 0))
+        self.step = 1
+        self.mode = "run"
         self.angle = 0
-        self.spinning = False
-        self._spin()
+        self._indet = False
+        self._tick()
 
-    def place_for(self, app):
-        self.update_idletasks()
-        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_reqwidth()) // 2
-        y = app.winfo_rooty() + (app.winfo_height() - self.winfo_reqheight()) // 2
-        self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+    def place_for(self, app, width=None):
+        w = width or max(360, min(460, app.winfo_width() - 48))
+        self.title.config(wraplength=w - 44)
+        self.sub.config(wraplength=w - 44)
+        self.place(relx=0.5, rely=1.0, y=-22, anchor="s", width=w)
+        self.lift()
 
-    def set(self, title, sub, pct=None, spinning=True):
+    def _glyph(self, i, state):
+        cv, lb = self.items[i]
+        cv.delete("all")
+        if state == "done":
+            cv.create_text(10, 10, text="✓", fill=TaskCard.DONE, font=_font(13, "bold"))
+        elif state == "err":
+            cv.create_text(10, 10, text="✗", fill=TaskCard.ERR, font=_font(13, "bold"))
+        elif state == "wait":
+            cv.create_oval(3, 3, 17, 17, outline=TaskCard.BORDER, width=2)
+        elif state == "todo":
+            cv.create_oval(7, 7, 13, 13, fill=TaskCard.DIM, outline="")
+        lb.config(fg={True: TaskCard.DONE, False: TaskCard.DIM}.get(state == "done"),
+                  font=_font(12, "bold" if state in ("run", "wait", "err") else "normal"))
+
+    def _draw_items(self):
+        for i in range(len(self.items)):
+            idx = i + 1
+            if idx < self.step:
+                state = "done"
+            elif idx == self.step:
+                state = self.mode
+            else:
+                state = "todo"
+            self._glyph(i, state)
+
+    def set_step(self, n):
+        self.step = max(1, min(len(self.items), n))
+        self.counter.config(text=self.app.T("step_counter", n=self.step))
+        self.overall["value"] = self.step - 1
+        self._draw_items()
+
+    def set(self, title, sub, pct=None, spinning=True, mode=None):
         self.title.config(text=title)
         self.sub.config(text=sub or "")
-        self.spinning = spinning
-        if not spinning:
-            self.cv.delete("all")
-            self.cv.create_text(13, 13, text="\u2713", fill="#57d38c", font=_font(14, "bold"))
-        if pct is not None:
-            self.bar["value"] = pct
+        if mode is not None:
+            self.mode = mode
+        elif not spinning:
+            self.mode = "done"
+        elif self.mode == "done":
+            self.mode = "run"
+        self._draw_items()
+        if self.mode == "run":
+            if pct is None:
+                if not self._indet:
+                    self.bar.configure(mode="indeterminate")
+                    self.bar.start(14)
+                    self._indet = True
+            else:
+                if self._indet:
+                    self.bar.stop()
+                    self.bar.configure(mode="determinate")
+                    self._indet = False
+                self.bar["value"] = pct
+        else:
+            if self._indet:
+                self.bar.stop()
+                self.bar.configure(mode="determinate")
+                self._indet = False
         try:
-            self.deiconify()
             self.lift()
         except tk.TclError:
             pass
 
-    def _spin(self):
-        if self.spinning:
-            self.cv.delete("all")
-            self.cv.create_arc(3, 3, 23, 23, start=90 - self.angle, extent=-110, style="arc",
-                               outline="#4f8cff", width=3)
+    def _tick(self):
+        try:
             self.angle = (self.angle + 30) % 360
-        self.after(90, self._spin)
+            i = self.step - 1
+            if self.mode == "run" and 0 <= i < len(self.items):
+                cv = self.items[i][0]
+                cv.delete("all")
+                cv.create_arc(2, 2, 18, 18, start=90 - self.angle, extent=-110, style="arc",
+                              outline=TaskCard.BORDER, width=3)
+            self.after(90, self._tick)
+        except tk.TclError:
+            pass
 
 
 class Toast(tk.Toplevel):
@@ -1465,8 +1532,9 @@ class App(tk.Tk):
     def _status(self, key, sub_key=None, pct=None, label=None):
         T = self.T
         self._sub_fixed = key in ("st_need_dfu", "st_dfu_fail")
+        mode = "wait" if key == "st_need_dfu" else ("err" if key == "st_dfu_fail" else "run")
         self.q.put(("text", (T(key), T(sub_key) if sub_key else "")))
-        self.after(0, lambda: self._card_set(T(key), T(sub_key) if sub_key else "", pct))
+        self.after(0, lambda: self._card_set(T(key), T(sub_key) if sub_key else "", pct, mode))
         if pct is not None:
             self.q.put(("bar", (pct, T(label) if label else "")))
         self._touch_status()
@@ -1489,12 +1557,24 @@ class App(tk.Tk):
         finally:
             self._dfu_hint_open = False
 
-    def _card_set(self, title, sub, pct=None):
+    def _card_set(self, title, sub, pct=None, mode="run"):
         try:
             if getattr(self, "taskcard", None) is None:
                 self.taskcard = TaskCard(self)
+                self.taskcard.set_step(getattr(self, "cur", 0) or 1)
+                self.bind("<Configure>", self._card_reposition)
                 self.taskcard.place_for(self)
-            self.taskcard.set(title, sub, pct, True)
+            self.taskcard.set(title, sub, pct, True, mode)
+        except tk.TclError:
+            pass
+
+    def _card_reposition(self, event=None):
+        card = getattr(self, "taskcard", None)
+        if card is None:
+            return
+        w = getattr(event, "width", None) or self.winfo_width()
+        try:
+            card.place_for(self, width=max(360, min(460, w - 48)))
         except tk.TclError:
             pass
 
@@ -1502,7 +1582,8 @@ class App(tk.Tk):
         card = getattr(self, "taskcard", None)
         if card is not None:
             try:
-                card.set(card.title.cget("text"), card.sub.cget("text"), None, False)
+                card.set(card.title.cget("text"), card.sub.cget("text"), None, False, "done")
+                card.overall["value"] = len(STEP_KEYS)
             except tk.TclError:
                 pass
 
@@ -1572,6 +1653,9 @@ class App(tk.Tk):
                 elif kind == "step":
                     self.cur = val
                     self._draw_steps()
+                    card = getattr(self, "taskcard", None)
+                    if card is not None:
+                        card.set_step(val)
                     if val >= 1:
                         self.step_lbl.config(text=self.T("step_counter", n=val))
                 elif kind == "text":
