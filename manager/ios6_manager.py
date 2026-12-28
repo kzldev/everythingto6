@@ -166,6 +166,7 @@ STR = {
         "st_boot_done": "Done. The phone is on the home screen.",
         "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
         "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
+        "step_counter": "STEP {n} / 5",
         "st_usb": "Cannot reach the phone.",
         "st_usb_sub": "Unplug the USB cable, plug it back in (straight into the Mac if you can), put the phone into DFU mode and try again.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
@@ -315,6 +316,7 @@ STR = {
         "st_boot_done": "Xong. Máy đã lên màn hình chính.",
         "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
         "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
+        "step_counter": "BƯỚC {n} / 5",
         "st_usb": "Chưa kết nối được với máy.",
         "st_usb_sub": "Rút cáp USB, cắm lại (nên cắm thẳng vào Mac), đưa máy về DFU rồi thử lại.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
@@ -1459,6 +1461,8 @@ class App(tk.Tk):
                 elif kind == "step":
                     self.cur = val
                     self._draw_steps()
+                    if val >= 1:
+                        self.step_lbl.config(text=self.T("step_counter", n=val))
                 elif kind == "text":
                     self.title_lbl.config(text=val[0])
                     self.sub_lbl.config(text=val[1])
