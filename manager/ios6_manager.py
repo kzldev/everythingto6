@@ -1478,6 +1478,8 @@ class App(tk.Tk):
         d.text(self.T("st_fail_sub"))
         d.buttons([(self.T("cancel"), False, False), (self.T("try_again"), True, True)])
         if d.show():
+            self.title_lbl.config(text=self.T("setting_up"))
+            self.sub_lbl.config(text=self.T("setting_up_sub"))
             self._setup()
 
     def _open_dfu_hint(self):
