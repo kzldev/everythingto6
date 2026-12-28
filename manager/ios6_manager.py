@@ -164,6 +164,8 @@ STR = {
         "st_boot_dfu": "Put the phone into DFU mode as shown.",
         "st_boot_go": "Phone received. Booting iOS 6...",
         "st_boot_done": "Done. The phone is on the home screen.",
+        "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
+        "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
         "boot_exit": "boot finished, exit {rc}", "exit_code": "Finished, exit {rc}",
         "back_devices": "Change device",
@@ -309,6 +311,8 @@ STR = {
         "st_boot_dfu": "Đưa máy vào DFU theo hướng dẫn.",
         "st_boot_go": "Đã nhận máy. Đang khởi động iOS 6...",
         "st_boot_done": "Xong. Máy đã lên màn hình chính.",
+        "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
+        "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
         "boot_exit": "boot xong, mã thoát {rc}", "exit_code": "Xong, mã thoát {rc}",
         "back_devices": "Chọn máy khác",
@@ -1586,6 +1590,12 @@ class App(tk.Tk):
                 return fail()
             self.q.put(("step", 3))
             self._status("st_dfu_ok")
+            if not os.path.exists(os.path.join(ROOT, "boot", "ssh", "iBSS.img4")):
+                self._status("st_sshrd", "st_sshrd_sub")
+                if self._spawn(self._lik_cmd("sshrd")) != 0:
+                    return fail()
+                if self._spawn(["./prepare.sh"]) != 0:
+                    return fail()
             if self._spawn(["./boot-ssh.sh", "check"]) != 0:
                 return fail()
             self._spawn(["./disk-check.sh"])
