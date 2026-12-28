@@ -5,6 +5,7 @@
 # Needs boot/keys.txt, two lines "NAME IV KEY" (or "NAME IVKEY") for the 5s (n51) 10.2.1 iBSS and iBEC; the keys are on theapplewiki.com.
 set -euo pipefail; cd "$(cd "$(dirname "$0")" && pwd)"; . tools/platform.sh; M=$K/resources/sshrd/IM4M7
 mkdir -p boot/ssh work/{fw,raw,release,v2,out,rootfs} release ipsw
+[ -s work/out/names_se.txt ] || cp tools/names_se.txt work/out/names_se.txt
 if [ "${1:-}" = ssh ]; then
   S=${2:?usage: ./prepare.sh ssh DIR}; cp "$S/iBSS.im4p" boot/ssh/iBSS.img4; cp "$S"/{DeviceTree,Kernelcache,RestoreRamdisk,Trustcache}.img4 "$S/iBEC.dec" boot/ssh/
   T=$(mktemp); trap 'rm -f "$T"' EXIT
