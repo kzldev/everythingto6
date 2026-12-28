@@ -167,6 +167,8 @@ STR = {
         "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
         "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
         "step_counter": "STEP {n} / 5",
+        "st_need_dfu": "Put the phone into DFU mode to continue.",
+        "st_need_dfu_sub": "Hold Power+Home for about 10 s, release Power, keep Home about 10 s more.",
         "st_usb": "Cannot reach the phone.",
         "st_usb_sub": "Unplug the USB cable, plug it back in (straight into the Mac if you can), put the phone into DFU mode and try again.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
@@ -317,6 +319,8 @@ STR = {
         "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
         "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
         "step_counter": "BƯỚC {n} / 5",
+        "st_need_dfu": "Đưa máy về DFU để tiếp tục.",
+        "st_need_dfu_sub": "Giữ Power+Home khoảng 10 giây, nhả Power, giữ Home khoảng 10 giây nữa.",
         "st_usb": "Chưa kết nối được với máy.",
         "st_usb_sub": "Rút cáp USB, cắm lại (nên cắm thẳng vào Mac), đưa máy về DFU rồi thử lại.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
@@ -1405,6 +1409,12 @@ class App(tk.Tk):
             txt = T(key)
             self.after(0, lambda: self._toast(txt))
 
+    def _open_dfu_hint(self):
+        try:
+            DfuWizard(self).show()
+        finally:
+            self._dfu_hint_open = False
+
     def _toast(self, text):
         try:
             Toast(self, text)
@@ -1414,6 +1424,12 @@ class App(tk.Tk):
     def _status_from_line(self, line):
         s = line.strip()
         low = s.lower()
+        if "waiting for the phone in dfu" in low:
+            self._status("st_need_dfu", "st_need_dfu_sub")
+            if not getattr(self, "_dfu_hint_open", False):
+                self._dfu_hint_open = True
+                self.after(0, self._open_dfu_hint)
+            return
         if "kex_exchange_identification" in low or "connection reset by peer" in low or "connection refused" in low:
             self._status("st_usb", "st_usb_sub")
             return
