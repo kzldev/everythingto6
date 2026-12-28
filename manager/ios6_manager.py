@@ -147,9 +147,23 @@ STR = {
         "btn_info": "Show connected iPod", "btn_jailbreak": "Add jailbreak (Cydia)",
         "step_prepare_files": "Prepare the iOS 6 files", "step_install_ipod": "Install iOS 6 (erases the iPod)",
         "step_info": "Show the connected iPod", "step_jailbreak": "Add jailbreak (Cydia)",
-        "runs": "Runs ", "show_details": "Show details ▸", "hide_details": "Hide details ▾", "done_label": "Done",
+        "runs": "Runs ", "show_details": "Technical details ▸", "hide_details": "Hide technical details ▾", "done_label": "Done",
         "starting": "Starting iOS 6", "starting_sub": "Put the device in DFU mode when asked; the computer sends the boot chain.",
         "setting_up": "Setting up iOS 6", "setting_up_sub": "Builds the image, then writes it to the device. Everything on it is erased.",
+        "st_prepare": "Preparing...", "st_prepare_sub": "Checking the device, the free space and the files we need.",
+        "st_download": "Downloading the iOS 6 files...", "st_download_sub": "Downloaded {pct}%",
+        "st_build": "Building the installer for your phone...", "st_build_sub": "This step takes a few minutes, do not close the app.",
+        "st_dfu": "Ready. Put the phone into DFU mode as shown.",
+        "st_dfu_ok": "Phone is in DFU mode. Preparing the installation...",
+        "st_write1": "Installing iOS 6, pass 1 of 2. Keep the cable in.",
+        "st_write2": "Installing iOS 6, pass 2 of 2. Almost done.",
+        "st_boot": "Booting the phone for the first time...",
+        "st_done": "Done. iOS 6 is running. Next time: power off, plug in, press Boot my phone.",
+        "st_stall": "This step usually takes a few minutes, just leave things alone.",
+        "st_fail": "Something went wrong", "st_fail_sub": "Read the message below and try again.",
+        "st_boot_dfu": "Put the phone into DFU mode as shown.",
+        "st_boot_go": "Phone received. Booting iOS 6...",
+        "st_boot_done": "Done. The phone is on the home screen.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
         "boot_exit": "boot finished, exit {rc}", "exit_code": "Finished, exit {rc}",
         "back_devices": "Change device",
@@ -278,9 +292,23 @@ STR = {
         "btn_info": "Xem iPod đang cắm", "btn_jailbreak": "Thêm jailbreak (Cydia)",
         "step_prepare_files": "Chuẩn bị file iOS 6", "step_install_ipod": "Cài iOS 6 (xoá iPod)",
         "step_info": "Xem iPod đang cắm", "step_jailbreak": "Thêm jailbreak (Cydia)",
-        "runs": "Chạy ", "show_details": "Hiện chi tiết ▸", "hide_details": "Ẩn chi tiết ▾", "done_label": "Xong",
+        "runs": "Chạy ", "show_details": "Xem chi tiết kỹ thuật ▸", "hide_details": "Ẩn chi tiết kỹ thuật ▾", "done_label": "Xong",
         "starting": "Đang khởi động iOS 6", "starting_sub": "Đưa thiết bị vào DFU khi được nhắc, máy tính gửi chuỗi boot.",
         "setting_up": "Đang cài iOS 6", "setting_up_sub": "Build ảnh rồi ghi vào thiết bị. Mọi dữ liệu trên thiết bị sẽ bị xoá.",
+        "st_prepare": "Đang chuẩn bị...", "st_prepare_sub": "Kiểm tra máy, dung lượng và các file cần thiết.",
+        "st_download": "Đang tải dữ liệu iOS 6...", "st_download_sub": "Đã tải {pct}%",
+        "st_build": "Đang dựng bản cài đặt cho máy của bạn...", "st_build_sub": "Bước này lâu, đừng tắt app.",
+        "st_dfu": "Sẵn sàng. Đưa máy vào DFU theo hướng dẫn.",
+        "st_dfu_ok": "Đã nhận máy ở DFU. Đang chuẩn bị cài đặt...",
+        "st_write1": "Đang cài iOS 6, lượt 1/2. Đừng rút cáp, đừng tắt máy.",
+        "st_write2": "Đang cài iOS 6, lượt 2/2. Sắp xong rồi.",
+        "st_boot": "Đang khởi động máy lần đầu...",
+        "st_done": "Xong. Máy đã vào iOS 6. Lần sau tắt máy, cắm cáp, bấm Boot my phone.",
+        "st_stall": "Bước này thường mất vài phút, cứ để máy yên.",
+        "st_fail": "Có lỗi xảy ra", "st_fail_sub": "Xem thông báo bên dưới rồi thử lại.",
+        "st_boot_dfu": "Đưa máy vào DFU theo hướng dẫn.",
+        "st_boot_go": "Đã nhận máy. Đang khởi động iOS 6...",
+        "st_boot_done": "Xong. Máy đã lên màn hình chính.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
         "boot_exit": "boot xong, mã thoát {rc}", "exit_code": "Xong, mã thoát {rc}",
         "back_devices": "Chọn máy khác",
@@ -647,6 +675,14 @@ class App(tk.Tk):
         self.configure(bg=BG)
         self.lang = _load_lang()
         self.q = queue.Queue()
+        self.logpath = os.path.join(ROOT, "work", "manager.log")
+        os.makedirs(os.path.dirname(self.logpath), exist_ok=True)
+        try:
+            open(self.logpath, "w").close()
+        except OSError:
+            pass
+        self._status_ts = time.time()
+        self._stalled = False
         self.proc = None
         self.cur = -1
         self.details_open = False
@@ -759,7 +795,7 @@ class App(tk.Tk):
 
         self.action = tk.Frame(main, bg=BG)
         self.step_frame = tk.Frame(main, bg=BG)
-        self.det_btn = tk.Label(foot, text=self.T("hide_details"), font=_font(11, "bold"), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
+        self.det_btn = tk.Label(foot, text=self.T("show_details"), font=_font(11, "bold"), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
         self.det_btn.pack(fill="x", padx=36, pady=(14, 4))
         self.det_btn.bind("<Button-1>", lambda e: self._toggle_details())
         logwrap = tk.Frame(foot, bg="#14161d")
@@ -767,9 +803,8 @@ class App(tk.Tk):
                                fg="#d4daea", relief="flat", padx=12, pady=10, state="disabled", wrap="word",
                                cursor="arrow", insertwidth=0, takefocus=0)
         self.details.pack(fill="both", expand=True)
-        logwrap.pack(fill="x")
         self._logwrap = logwrap
-        self.details_open = True
+        self.details_open = False
 
     def _draw_steps(self):
         c = self.steps_cv
@@ -1315,6 +1350,34 @@ class App(tk.Tk):
         d.buttons([(self.T("cancel"), False, False), (self.T("erase_ok"), True, "danger")])
         return bool(d.show())
 
+    def _touch_status(self):
+        self._status_ts = time.time()
+        self._stalled = False
+
+    def _status(self, key, sub_key=None, pct=None, label=None):
+        T = self.T
+        self.q.put(("text", (T(key), T(sub_key) if sub_key else "")))
+        if pct is not None:
+            self.q.put(("bar", (pct, T(label) if label else "")))
+        self._touch_status()
+
+    def _status_from_line(self, line):
+        s = line.strip()
+        m = re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", s)
+        if m:
+            pct = min(100, int(float(m.group(1))))
+            self.q.put(("text", (self.T("st_download"), self.T("st_download_sub", pct=pct))))
+            self.q.put(("bar", (pct, self.T("st_download"))))
+            self._touch_status()
+            return
+        if s.startswith("$ "):
+            if "prepare.sh" in s:
+                self._status("st_prepare", "st_prepare_sub", 0, "st_prepare")
+            elif "build-" in s:
+                self._status("st_build", "st_build_sub", 0, "st_build")
+            elif "boot-ssh.sh" in s or "boot-ios6.sh" in s:
+                self._status("st_dfu_ok")
+
     def _toggle_details(self):
         self.details_open = not self.details_open
         if self.details_open:
@@ -1325,6 +1388,11 @@ class App(tk.Tk):
             self.det_btn.config(text=self.T("show_details"))
 
     def _log(self, s):
+        try:
+            with open(self.logpath, "a") as f:
+                f.write(s + "\n")
+        except OSError:
+            pass
         self.q.put(("log", s))
 
     def _pump(self):
@@ -1357,6 +1425,9 @@ class App(tk.Tk):
                     self._lik_vers_done(*val)
         except queue.Empty:
             pass
+        if self.proc is not None and not self._stalled and time.time() - self._status_ts > 30:
+            self._stalled = True
+            self.sub_lbl.config(text=self.T("st_stall"))
         self.after(40, self._pump)
 
     def _spawn(self, cmd, env=None, step=0, on_line=None):
@@ -1369,6 +1440,7 @@ class App(tk.Tk):
         self.proc = p
         for line in p.stdout:
             text = line.rstrip()
+            self._status_from_line(text)
             if on_line is not None:
                 text = on_line(text)
                 if text is None:
@@ -1386,8 +1458,6 @@ class App(tk.Tk):
             self.q.put(("done", None))
 
     def _start_job(self, job):
-        if not self.details_open:
-            self._toggle_details()
         if not self.bar.winfo_ismapped():
             self.bar.pack(fill="x", padx=22, pady=(8, 4))
             self.bar_lbl.pack(fill="x", padx=22, pady=(0, 12))
@@ -1469,11 +1539,15 @@ class App(tk.Tk):
         self.step_lbl.config(text="BOOT", fg=ACCENT_TEXT)
 
         def job():
+            self._status("st_boot_dfu")
             if not self._ask_dfu():
                 return
             self.q.put(("step", 4))
+            self._status("st_boot_go")
             rc = self._spawn(["./boot-ios6.sh", "full"])
             self._log(self.T("boot_exit", rc=rc))
+            if rc == 0:
+                self._status("st_boot_done")
             self.q.put(("done", rc))
             self.q.put(("boot_popup", rc == 0))
         self._start_job(job)
@@ -1483,34 +1557,46 @@ class App(tk.Tk):
             self._restore_main()
         self.card.pack_forget()
 
+        def fail(rc=1):
+            self.q.put(("text", (self.T("st_fail"), self.T("st_fail_sub"))))
+            self.q.put(("done", rc))
+            return rc
+
         def job():
             self.q.put(("text", (self.T("setting_up"), self.T("setting_up_sub"))))
             self.q.put(("step", 1))
             for script in ("./prepare.sh", "./build-iboot.sh", "./build-kernel.sh", "./build-rootfs.sh"):
                 if self._spawn([script]) != 0:
-                    return
+                    return fail()
             self.q.put(("step", 2))
+            self._status("st_dfu")
             if not self._ask_dfu():
-                return
+                return fail()
             self.q.put(("step", 3))
+            self._status("st_dfu_ok")
             if self._spawn(["./boot-ssh.sh", "check"]) != 0:
-                return
+                return fail()
             self._spawn(["./disk-check.sh"])
             os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
             open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
             for n in (1, 2):
+                self.q.put(("text", (self.T("st_write1" if n == 1 else "st_write2"), "")))
                 self.q.put(("bar", (50 * (n - 1), self.T("writing", n=n))))
+                self._touch_status()
                 if n == 2 and not self._ask_dfu():
-                    return
+                    return fail()
                 if self._spawn(["./boot-ssh.sh", "install"]) != 0:
-                    return
+                    return fail()
                 if self._spawn(["./flash-ios6.sh"]) != 0:
-                    return
+                    return fail()
             self.q.put(("bar", (100, self.T("on_phone"))))
             self.q.put(("step", 4))
+            self._status("st_boot")
             if not self._ask_dfu():
-                return
+                return fail()
             rc = self._spawn(["./boot-ios6.sh", "full"])
+            if rc == 0:
+                self._status("st_done")
             self.q.put(("done", rc))
             self.q.put(("boot_popup", rc == 0))
         self._start_job(job)
