@@ -523,6 +523,65 @@ class Dialog(tk.Toplevel):
         return self.result
 
 
+class TaskCard(tk.Toplevel):
+    """Floating task card: step title, status, spinner and progress, on top of the main window."""
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.app = app
+        self.overrideredirect(True)
+        try:
+            self.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        self.configure(bg="#171a22")
+        box = tk.Frame(self, bg="#171a22", padx=16, pady=12)
+        box.pack(fill="both", expand=True)
+        top = tk.Frame(box, bg="#171a22")
+        top.pack(fill="x")
+        self.cv = tk.Canvas(top, width=26, height=26, bg="#171a22", highlightthickness=0)
+        self.cv.pack(side="left")
+        self.title = tk.Label(top, text="", fg="#ffffff", bg="#171a22", font=_font(13, "bold"), anchor="w")
+        self.title.pack(side="left", padx=(10, 0))
+        self.sub = tk.Label(box, text="", fg="#c8cedd", bg="#171a22", font=_font(11), anchor="w", justify="left",
+                            wraplength=360)
+        self.sub.pack(fill="x", pady=(8, 0))
+        self.bar = ttk.Progressbar(box, maximum=100, length=360)
+        self.bar.pack(fill="x", pady=(8, 0))
+        self.angle = 0
+        self.spinning = False
+        self._spin()
+
+    def place_for(self, app):
+        self.update_idletasks()
+        x = app.winfo_rootx() + app.winfo_width() - self.winfo_reqwidth() - 24
+        y = app.winfo_rooty() + app.winfo_height() - self.winfo_reqheight() - 20
+        self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+
+    def set(self, title, sub, pct=None, spinning=True):
+        self.title.config(text=title)
+        self.sub.config(text=sub or "")
+        self.spinning = spinning
+        if not spinning:
+            self.cv.delete("all")
+            self.cv.create_text(13, 13, text="\u2713", fill="#57d38c", font=_font(14, "bold"))
+        if pct is not None:
+            self.bar["value"] = pct
+        try:
+            self.deiconify()
+            self.lift()
+        except tk.TclError:
+            pass
+
+    def _spin(self):
+        if self.spinning:
+            self.cv.delete("all")
+            self.cv.create_arc(3, 3, 23, 23, start=90 - self.angle, extent=-110, style="arc",
+                               outline="#4f8cff", width=3)
+            self.angle = (self.angle + 30) % 360
+        self.after(90, self._spin)
+
+
 class Toast(tk.Toplevel):
     """Floating iOS-style notice; disappears on its own."""
 
@@ -1406,6 +1465,7 @@ class App(tk.Tk):
     def _status(self, key, sub_key=None, pct=None, label=None):
         T = self.T
         self.q.put(("text", (T(key), T(sub_key) if sub_key else "")))
+        self.after(0, lambda: self._card_set(T(key), T(sub_key) if sub_key else "", pct))
         if pct is not None:
             self.q.put(("bar", (pct, T(label) if label else "")))
         self._touch_status()
@@ -1425,6 +1485,23 @@ class App(tk.Tk):
             DfuWizard(self).show()
         finally:
             self._dfu_hint_open = False
+
+    def _card_set(self, title, sub, pct=None):
+        try:
+            if getattr(self, "card", None) is None:
+                self.card = TaskCard(self)
+                self.card.place_for(self)
+            self.card.set(title, sub, pct, True)
+        except tk.TclError:
+            pass
+
+    def _card_stop(self):
+        card = getattr(self, "card", None)
+        if card is not None:
+            try:
+                card.set(card.title.cget("text"), card.sub.cget("text"), None, False)
+            except tk.TclError:
+                pass
 
     def _toast(self, text):
         try:
@@ -1501,6 +1578,7 @@ class App(tk.Tk):
                     self.bar["value"] = val[0]
                     self.bar_lbl.config(text=val[1])
                 elif kind == "done":
+                    self._card_stop()
                     self.btn_main.config(state="normal")
                     self.btn_boot.config(state="normal")
                     self.btn_stop.config(state="normal")
