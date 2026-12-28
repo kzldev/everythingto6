@@ -1738,7 +1738,8 @@ class App(tk.Tk):
 
     def _tick(self):
         try:
-            self._angle = (self._angle + 30) % 360
+            if not self.theme.motion:
+                self._angle = (self._angle + 30) % 360
             if self.st.screen == "device" and self._grid_mode == "cells":
                 for cw in self._cells:
                     if cw["step"]["status"] == "run":
