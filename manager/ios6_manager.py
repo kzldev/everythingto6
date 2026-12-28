@@ -554,8 +554,8 @@ class TaskCard(tk.Toplevel):
 
     def place_for(self, app):
         self.update_idletasks()
-        x = app.winfo_rootx() + app.winfo_width() - self.winfo_reqwidth() - 24
-        y = app.winfo_rooty() + app.winfo_height() - self.winfo_reqheight() - 20
+        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_reqwidth()) // 2
+        y = app.winfo_rooty() + (app.winfo_height() - self.winfo_reqheight()) // 2
         self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
 
     def set(self, title, sub, pct=None, spinning=True):
