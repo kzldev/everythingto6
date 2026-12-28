@@ -1531,6 +1531,7 @@ class App(tk.Tk):
             self.q.put(("done", None))
 
     def _start_job(self, job):
+        self._touch_status()
         if not self.bar.winfo_ismapped():
             self.bar.pack(fill="x", padx=22, pady=(8, 4))
             self.bar_lbl.pack(fill="x", padx=22, pady=(0, 12))
