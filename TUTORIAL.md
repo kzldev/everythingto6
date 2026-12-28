@@ -20,13 +20,15 @@ English is first, Tiếng Việt is below.
 
 ### 1. Open the Manager
 
-Download `ios6-manager.tar.gz` from the [v1.0.0 release](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0), unpack it, then:
+Open `ios6-manager.dmg` from the [v1.0.0 release](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) and drag **iOS 6 Manager** to Applications. Or download `ios6-manager.tar.gz`, unpack it, then:
 
 - double-click **iOS 6 Manager.app**, or
 - run `./launch.sh` from the folder, or
 - run `python3 manager/ios6_manager.py`.
 
-On Linux, download `ios6-manager-linux.tar.gz` from the same release, unpack it and run `./launch.sh` (or copy `linux/ios6-manager.desktop` to `~/.local/share/applications/`).
+On Linux, download `ios6-manager-linux.tar.gz` (or the `ios6-manager-x86_64.AppImage`) from the same release and run `./launch.sh` (or copy `linux/ios6-manager.desktop` to `~/.local/share/applications/`).
+
+The manager needs Python 3 with a working Tk. If no such Python is found, the app shows a dialog telling you to run `brew install python-tk`.
 
 If something is missing on the Mac, open **Settings**: it lists Xcode tools, ldid, Legacy iOS Kit, the firmware files and boot keys, and has buttons **Run macOS setup**, **Download firmware** and **Write boot keys** for them.
 
@@ -109,13 +111,15 @@ echo "checked" > work/flash/CHECK_OK
 
 ### 1. Mở Manager
 
-Tải `ios6-manager.tar.gz` trong [release v1.0.0](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0), giải nén, rồi:
+Mở `ios6-manager.dmg` trong [release v1.0.0](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) rồi kéo **iOS 6 Manager** vào Applications. Hoặc tải `ios6-manager.tar.gz`, giải nén, rồi:
 
 - nhấp đôi **iOS 6 Manager.app**, hoặc
 - chạy `./launch.sh`, hoặc
 - chạy `python3 manager/ios6_manager.py`.
 
-Trên Linux, tải `ios6-manager-linux.tar.gz` trong cùng release, giải nén rồi chạy `./launch.sh` (hoặc chép `linux/ios6-manager.desktop` vào `~/.local/share/applications/`).
+Trên Linux, tải `ios6-manager-linux.tar.gz` (hoặc `ios6-manager-x86_64.AppImage`) trong cùng release rồi chạy `./launch.sh` (hoặc chép `linux/ios6-manager.desktop` vào `~/.local/share/applications/`).
+
+Manager cần Python 3 có Tk dùng được. Nếu không tìm thấy, app sẽ hiện hộp thoại nhắc chạy `brew install python-tk`.
 
 Nếu máy còn thiếu gì, mở **Settings**: có bảng kiểm Xcode, ldid, Legacy iOS Kit, firmware và key boot, kèm nút **Chạy setup macOS**, **Tải firmware**, **Ghi key boot**.
 

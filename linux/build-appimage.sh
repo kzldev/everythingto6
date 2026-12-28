@@ -10,7 +10,11 @@ OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 APPDIR="$OUT/iOS6Manager.AppDir"
 mkdir -p "$APPDIR/usr/share/ios6-manager"
-git archive HEAD | tar -x -C "$APPDIR/usr/share/ios6-manager"
+if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  git archive HEAD | tar -x -C "$APPDIR/usr/share/ios6-manager"
+else
+  tar -cf - --exclude=.git --exclude=work --exclude=ipsw --exclude=venv --exclude=third_party --exclude='*.AppImage' . | tar -x -C "$APPDIR/usr/share/ios6-manager"
+fi
 cp linux/ios6-manager.svg "$APPDIR/ios6-manager.svg"
 cp linux/ios6-manager.svg "$APPDIR/.DirIcon"
 cat > "$APPDIR/ios6-manager.desktop" <<'DESK'
