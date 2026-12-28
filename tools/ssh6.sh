@@ -6,7 +6,7 @@ S() {
   local sock
   for sock in "$USBMUX_SOCK" /var/run/usbmuxd; do
     [ -S "$sock" ] || continue
-    if ! port_open 2262 || ! SSHPASS=alpine "$B/sshpass" -e ssh "${SO[@]}" root@127.0.0.1 true 2>/dev/null; then
+    if ! port_open 2262 || ! SSHPASS=alpine "$B/sshpass" -e ssh -n "${SO[@]}" root@127.0.0.1 true 2>/dev/null; then
       pkill -f "iproxy -s 127.0.0.1 2262:22" 2>/dev/null; sleep 1
       bg env USBMUXD_SOCKET_ADDRESS="UNIX:$sock" "${IPROXY:-iproxy}" -s 127.0.0.1 2262:22; sleep 1
     fi
