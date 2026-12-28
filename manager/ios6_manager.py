@@ -1865,7 +1865,7 @@ class App(tk.Tk):
         if rc == 0:
             os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
             open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
-            self._ui(lambda: st.set_status(self.T("st_write1"), "", 0, None, mode="run", stop=None))
+            self._ui(lambda: st.set_status(self.T("st_write1"), "", None, None, mode="run", stop=None))
             rc = self._spawn(["./flash-ios6.sh"])
         if rc != 0:
             fail("dfu1", "st_fail", "st_fail_sub")
@@ -1908,7 +1908,7 @@ class App(tk.Tk):
             fail("restore_act", "st_restore_act_fail", "st_restore_act_fail_sub")
             return
         self._ui(lambda: st.mark("restore_act", "done"))
-        self._ui(lambda: (st.set_status(self.T("st_done"), "", 100, self.T("st_done"), mode="run", stop=None), st.finish(True, complete=True)))
+        self._ui(lambda: (st.set_status(self.T("st_done"), "", None, None, mode="run", stop=None), st.finish(True, complete=True)))
         self._ui(lambda: self._show_success(True))
 
     def _stop_for(self, key):
@@ -1953,7 +1953,7 @@ class App(tk.Tk):
             self._ui(lambda: self._show_retry("st_fail", "st_fail_sub", lambda: self._boot_only(confirm=False)))
             return
         self._ui(lambda: st.mark("send", "done"))
-        self._ui(lambda: (st.enter("wait"), st.set_status(self.T("st_boot_done"), "", 100, None, mode="run", stop=None)))
+        self._ui(lambda: (st.enter("wait"), st.set_status(self.T("st_boot_done"), "", None, None, mode="run", stop=None)))
         self._ui(lambda: (st.mark("wait", "done"), st.finish(True, complete=True)))
         self._ui(lambda: self._show_success(True))
 
