@@ -1490,15 +1490,15 @@ class App(tk.Tk):
 
     def _card_set(self, title, sub, pct=None):
         try:
-            if getattr(self, "card", None) is None:
-                self.card = TaskCard(self)
-                self.card.place_for(self)
-            self.card.set(title, sub, pct, True)
+            if getattr(self, "taskcard", None) is None:
+                self.taskcard = TaskCard(self)
+                self.taskcard.place_for(self)
+            self.taskcard.set(title, sub, pct, True)
         except tk.TclError:
             pass
 
     def _card_stop(self):
-        card = getattr(self, "card", None)
+        card = getattr(self, "taskcard", None)
         if card is not None:
             try:
                 card.set(card.title.cget("text"), card.sub.cget("text"), None, False)
