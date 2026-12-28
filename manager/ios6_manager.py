@@ -166,6 +166,8 @@ STR = {
         "st_boot_done": "Done. The phone is on the home screen.",
         "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
         "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
+        "st_usb": "Cannot reach the phone.",
+        "st_usb_sub": "Unplug the USB cable, plug it back in (straight into the Mac if you can), put the phone into DFU mode and try again.",
         "writing": "Writing the device, pass {n} of 2", "on_phone": "iOS 6 is on the phone",
         "boot_exit": "boot finished, exit {rc}", "exit_code": "Finished, exit {rc}",
         "back_devices": "Change device",
@@ -313,6 +315,8 @@ STR = {
         "st_boot_done": "Xong. Máy đã lên màn hình chính.",
         "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
         "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
+        "st_usb": "Chưa kết nối được với máy.",
+        "st_usb_sub": "Rút cáp USB, cắm lại (nên cắm thẳng vào Mac), đưa máy về DFU rồi thử lại.",
         "writing": "Đang ghi vào máy, lượt {n}/2", "on_phone": "iOS 6 đã có trên máy",
         "boot_exit": "boot xong, mã thoát {rc}", "exit_code": "Xong, mã thoát {rc}",
         "back_devices": "Chọn máy khác",
@@ -1379,8 +1383,12 @@ class App(tk.Tk):
 
     def _status_from_line(self, line):
         s = line.strip()
+        low = s.lower()
+        if "kex_exchange_identification" in low or "connection reset by peer" in low or "connection refused" in low:
+            self._status("st_usb", "st_usb_sub")
+            return
         m = re.search(r"(\d{1,3}(?:\.\d+)?)\s*%", s)
-        if m:
+        if m and any(k in getattr(self, "_cur_cmd", "") for k in ("curl", "prepare.sh", "fetch")):
             pct = min(100, int(float(m.group(1))))
             self.q.put(("text", (self.T("st_download"), self.T("st_download_sub", pct=pct))))
             self.q.put(("bar", (pct, self.T("st_download"))))
@@ -1447,6 +1455,7 @@ class App(tk.Tk):
         self.after(40, self._pump)
 
     def _spawn(self, cmd, env=None, step=0, on_line=None):
+        self._cur_cmd = " ".join(cmd)
         self._log(f"$ {' '.join(cmd)}")
         e = dict(os.environ)
         if env:
