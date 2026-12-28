@@ -17,8 +17,12 @@ fi
 [ -s boot/keys.txt ] || tools/keys-5s.sh || true
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt, see the top of this script"; exit 1; }
 if [ ! -s boot/ssh/iBSS.img4 ]; then
-  D=$(ls -dt "$K"/tmp* 2>/dev/null | head -1 || true)
-  if [ -n "$D" ] && [ -s "$D/iBSS.im4p" ]; then "$0" ssh "$D"; fi
+  UD=$( (. tools/upstream-dirs.sh && legacy_kit_upstream_dir) 2>/dev/null || true )
+  for base in "$K" "$UD"; do
+    [ -n "$base" ] || continue
+    D=$(ls -dt "$base"/tmp* 2>/dev/null | head -1 || true)
+    if [ -n "$D" ] && [ -s "$D/iBSS.im4p" ]; then "$0" ssh "$D"; break; fi
+  done
 fi
 [ -x venv/bin/python ] || tools/setup-macos.sh || tools/setup-linux.sh
 for f in ipsw/iPhone5,1_6.1.4_10B350.ipsw ipsw/iPhone6,1_10.2.1_14D27.ipsw ipsw/iPhone8,4_10.2.1_14D27.ipsw; do [ -s "$f" ] || { tools/fetch-ipsw.sh; break; }; done
