@@ -166,7 +166,7 @@ STR = {
         "st_boot_done": "Done. The phone is on the home screen.",
         "st_sshrd": "Preparing the SSH ramdisk (first run only)...",
         "st_sshrd_sub": "Legacy iOS Kit builds and boots a small iOS 12 ramdisk; keep the phone connected.",
-        "step_counter": "STEP {n} / 5",
+        "step_counter": "STEP {n} / 5", "card_total": "Overall", "card_step": "This step",
         "st_dfu_fail": "DFU did not succeed.",
         "st_dfu_fail_sub": "Enter DFU again (Power+Home about 10 s, release Power, keep Home about 10 s), then press Try again.",
         "st_need_dfu": "Put the phone into DFU mode to continue.",
@@ -320,7 +320,7 @@ STR = {
         "st_boot_done": "Xong. Máy đã lên màn hình chính.",
         "st_sshrd": "Đang chuẩn bị SSH ramdisk (chỉ lần đầu)...",
         "st_sshrd_sub": "Legacy iOS Kit dựng và khởi động một ramdisk iOS 12 nhỏ; cứ để máy kết nối.",
-        "step_counter": "BƯỚC {n} / 5",
+        "step_counter": "BƯỚC {n} / 5", "card_total": "Tổng tiến trình", "card_step": "Bước đang làm",
         "st_dfu_fail": "Vào DFU chưa thành công.",
         "st_dfu_fail_sub": "Hãy vào lại DFU (giữ Power+Home khoảng 10 giây, nhả Power, giữ Home khoảng 10 giây nữa) rồi bấm Thử lại.",
         "st_need_dfu": "Đưa máy về DFU để tiếp tục.",
@@ -555,10 +555,14 @@ class TaskCard(tk.Frame):
         self.sub = tk.Label(inner, text="", fg="#c8cedd", bg=TaskCard.BG, font=_font(11), anchor="w",
                             justify="left", wraplength=380)
         self.sub.pack(fill="x", pady=(2, 0))
+        self.overall_lbl = tk.Label(inner, text="", fg="#9fb0c9", bg=TaskCard.BG, font=_font(10), anchor="w")
+        self.overall_lbl.pack(fill="x", pady=(12, 2))
         self.overall = ttk.Progressbar(inner, maximum=len(STEP_KEYS), length=380)
-        self.overall.pack(fill="x", pady=(12, 0))
+        self.overall.pack(fill="x")
+        self.bar_lbl = tk.Label(inner, text="", fg="#9fb0c9", bg=TaskCard.BG, font=_font(10), anchor="w")
+        self.bar_lbl.pack(fill="x", pady=(10, 2))
         self.bar = ttk.Progressbar(inner, maximum=100, length=380)
-        self.bar.pack(fill="x", pady=(6, 0))
+        self.bar.pack(fill="x")
         self.step = 1
         self.mode = "run"
         self.angle = 0
@@ -569,7 +573,7 @@ class TaskCard(tk.Frame):
         w = width or max(360, min(460, app.winfo_width() - 48))
         self.title.config(wraplength=w - 44)
         self.sub.config(wraplength=w - 44)
-        self.place(relx=0.5, rely=1.0, y=-22, anchor="s", width=w)
+        self.place(relx=1.0, rely=1.0, x=-24, y=-16, anchor="se", width=w)
         self.lift()
 
     def _glyph(self, i, state):
@@ -586,6 +590,14 @@ class TaskCard(tk.Frame):
         lb.config(fg={True: TaskCard.DONE, False: TaskCard.DIM}.get(state == "done"),
                   font=_font(12, "bold" if state in ("run", "wait", "err") else "normal"))
 
+    def _labels(self, pct=None):
+        try:
+            self.overall_lbl.config(text=self.app.T("card_total") + f"  {self.step - 1}/{len(self.items)}")
+            base = self.app.T("card_step")
+            self.bar_lbl.config(text=base + (f"  {int(pct)}%" if pct is not None else ""))
+        except tk.TclError:
+            pass
+
     def _draw_items(self):
         for i in range(len(self.items)):
             idx = i + 1
@@ -601,11 +613,13 @@ class TaskCard(tk.Frame):
         self.step = max(1, min(len(self.items), n))
         self.counter.config(text=self.app.T("step_counter", n=self.step))
         self.overall["value"] = self.step - 1
+        self._labels()
         self._draw_items()
 
     def set(self, title, sub, pct=None, spinning=True, mode=None):
         self.title.config(text=title)
         self.sub.config(text=sub or "")
+        self._labels(pct)
         if mode is not None:
             self.mode = mode
         elif not spinning:
