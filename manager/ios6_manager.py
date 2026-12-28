@@ -433,6 +433,16 @@ def lik_blobs(kit=None):
         return []
 
 
+def close_finder_windows():
+    if sys.platform != "darwin":
+        return
+    try:
+        subprocess.run(["osascript", "-e", 'tell application "Finder" to close every window'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+    except Exception:
+        pass
+
+
 def device_mode():
     try:
         out = _run([IRECOVERY, "-q"], timeout=10).stdout
@@ -539,12 +549,14 @@ class DfuWizard(Dialog):
         ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=self._cancel).pack(side="left", padx=6)
         self.running = True
         self.i, self.left = 0, self.PHASES[0][0]
+        close_finder_windows()
         threading.Thread(target=self._watch, daemon=True).start()
         self._tick()
 
     def _watch(self):
         while self.alive and not self.found:
             if device_mode() == "dfu":
+                close_finder_windows()
                 self.found = True
                 return
             time.sleep(0.7)
