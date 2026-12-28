@@ -151,6 +151,27 @@ STR = {
         "gate_check_again": "Kiểm tra lại", "gate_continue": "Tiếp tục: chọn máy",
         "gate_wait": "Còn {n} mục cần cài trước khi tiếp tục", "install": "Cài", "installing": "Đang cài…", "retry": "Thử lại",
         "gate_ok": "Đã có", "gate_missing": "Còn thiếu", "gate_install_fail": "Cài chưa được: {msg}", "other_device": "Chọn máy khác",
+        "details_show_gate": "Chi tiết kỹ thuật", "details_hide_gate": "Ẩn chi tiết kỹ thuật",
+        "st_err_hdr": "Có lỗi xảy ra", "st_err_hdr_sub": "Xem hộp thoại để biết chi tiết và cách xử lý.",
+        "bypass_skip": "Đã bỏ qua vì máy bypass", "bypass_title": "Chưa lưu được kích hoạt",
+        "bypass_text": "Không lưu được dữ liệu kích hoạt của {device}. Chỉ chọn bỏ qua khi {device} đã được bypass sẵn và không cần dữ liệu kích hoạt này. Nếu chưa chắc, hãy quay lại thử lưu lần nữa.",
+        "bypass_btn": "Máy này đã bypass, bỏ qua lưu kích hoạt", "bypass_no": "Quay lại, thử lại",
+        "bypass2_title": "Xác nhận lần 2: bỏ qua kích hoạt",
+        "bypass2_text": "Bước lưu kích hoạt và bước khôi phục kích hoạt sẽ bị bỏ qua. {device} phải tự vào được màn hình chính sau khi cài; Manager sẽ không tự làm việc này. Không bỏ qua nếu máy đang bị khóa kích hoạt.",
+        "bypass2_ok": "Tôi chắc chắn, bỏ qua",
+        "dfu_live_none": "Chưa thấy máy", "dfu_live_dfu": "Đã thấy máy ở chế độ DFU",
+        "dfu_live_recovery": "Đã thấy máy ở chế độ Recovery",
+        "gate_device_help": "Kiểm tra máy / Hướng dẫn DFU", "gate_device_title": "Kiểm tra máy",
+        "gate_wait_device": "Chưa thấy máy",
+        "gate_device_dfu": "Đang thấy {model} ở chế độ DFU. Cứ để nguyên cáp, bấm tiếp tục để chọn máy.",
+        "gate_device_recovery": "Đang thấy {model} ở chế độ Recovery. Cứ để nguyên cáp, bấm tiếp tục để chọn máy.",
+        "gate_device_none": "Chưa thấy máy nào ở chế độ DFU hay Recovery. Cắm cáp USB vào máy tính, rồi làm theo các bước dưới đây khi tới bước DFU.",
+        "gate_device_steps": "Cách đưa máy vào DFU:\n1. Tắt máy hẳn (giữ nút nguồn, kéo để tắt).\n2. Giữ đồng thời nút Nguồn và nút Home (hoặc Nút giảm âm lượng với máy không có Home) khoảng 8 giây.\n3. Thả nút Nguồn, vẫn giữ nút Home thêm khoảng 8 giây cho tới khi màn hình tối hẳn.\n4. Máy sẽ hiện trong Manager ngay khi vào DFU; không cần bấm nút nào trên máy.",
+        "gate_unknown_device": "máy của bạn",
+        "dep_brew": "Homebrew", "dep_python_tk": "Python có giao diện (Tk)", "dep_xcode": "Công cụ biên dịch của macOS (Xcode CLT)",
+        "dep_ldid": "ldid (ký app)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Thư viện Python (pyimg4, pymobiledevice3)",
+        "dep_disk": "Dung lượng ổ đĩa trống", "dep_usb": "Kết nối USB / DFU", "dep_pkg": "Công cụ gói cài đặt",
+        "dep_usbmuxd": "usbmuxd", "dep_libimobiledevice": "libimobiledevice", "dep_udev": "Quyền USB (udev)", "dep_clang": "clang",
     },
     "en": {
         "settings": "Settings", "close": "Close", "cancel": "Cancel", "back": "Back", "ok": "OK",
@@ -261,6 +282,27 @@ STR = {
         "gate_check_again": "Check again", "gate_continue": "Continue: choose a device",
         "gate_wait": "{n} items still need installing", "install": "Install", "installing": "Installing…", "retry": "Try again",
         "gate_ok": "Ready", "gate_missing": "Missing", "gate_install_fail": "Install failed: {msg}", "other_device": "Choose another device",
+        "details_show_gate": "Technical details", "details_hide_gate": "Hide technical details",
+        "st_err_hdr": "Something went wrong", "st_err_hdr_sub": "See the dialog for the details and how to fix it.",
+        "bypass_skip": "Skipped because the device is bypassed", "bypass_title": "Activation could not be saved",
+        "bypass_text": "The activation data of {device} could not be saved. Only skip this when {device} is already bypassed and does not need that activation data. If unsure, go back and try saving again.",
+        "bypass_btn": "This device is bypassed, skip activation save", "bypass_no": "Go back, try again",
+        "bypass2_title": "Second confirmation: skip activation",
+        "bypass2_text": "The activation save step and the activation restore step will be skipped. {device} must reach the home screen by itself after the install; the Manager will not do that for you. Do not skip if the device is locked to activation.",
+        "bypass2_ok": "I am sure, skip",
+        "dfu_live_none": "No device yet", "dfu_live_dfu": "Device seen in DFU mode",
+        "dfu_live_recovery": "Device seen in Recovery mode",
+        "gate_device_help": "Check device / DFU guide", "gate_device_title": "Device check",
+        "gate_wait_device": "No device yet",
+        "gate_device_dfu": "{model} is visible in DFU mode. Keep the cable plugged in and press continue to choose the device.",
+        "gate_device_recovery": "{model} is visible in Recovery mode. Keep the cable plugged in and press continue to choose the device.",
+        "gate_device_none": "No device in DFU or Recovery mode yet. Plug the USB cable into the computer, then follow the steps below when the DFU step arrives.",
+        "gate_device_steps": "How to put the device into DFU:\n1. Power it off completely (hold the power button, slide to power off).\n2. Hold Power and Home (or Volume Down on devices without a Home button) together for about 8 seconds.\n3. Release Power while still holding Home for about 8 more seconds until the screen stays black.\n4. The device shows up in the Manager as soon as it enters DFU; no button on the device needs to be pressed.",
+        "gate_unknown_device": "your device",
+        "dep_brew": "Homebrew", "dep_python_tk": "Python with GUI (Tk)", "dep_xcode": "macOS build tools (Xcode CLT)",
+        "dep_ldid": "ldid (app signing)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Python libraries (pyimg4, pymobiledevice3)",
+        "dep_disk": "Free disk space", "dep_usb": "USB / DFU connection", "dep_pkg": "Package tools",
+        "dep_usbmuxd": "usbmuxd", "dep_libimobiledevice": "libimobiledevice", "dep_udev": "USB permissions (udev)", "dep_clang": "clang",
     },
 }
 
@@ -382,6 +424,8 @@ class Sheet(tk.Toplevel):
         tk.Label(outer, text=title, font=t.font(17, "bold"), fg=t["text"], bg=t["surface"], anchor="w",
                  justify="left", wraplength=width - 48).pack(fill="x")
         self.protocol("WM_DELETE_WINDOW", lambda: None)
+        self.esc_value = None
+        self.bind("<Escape>", lambda e: self.done(self.esc_value))
 
     def text(self, s):
         return tk.Label(self.body, text=s, font=self.app.theme.font(13), fg=self.app.theme["text2"],
@@ -416,21 +460,12 @@ class Sheet(tk.Toplevel):
         h = self.winfo_reqheight()
         x = self.app.winfo_rootx() + max(0, (self.app.winfo_width() - w) // 2)
         y = self.app.winfo_rooty() + max(0, (self.app.winfo_height() - h) // 2)
-        # dim the app window behind the sheet (one-layer scrim; Tk has no per-widget alpha)
-        try:
-            sc = tk.Toplevel(self.app)
-            sc.overrideredirect(True)
-            sc.configure(bg="#000000")
-            sc.attributes("-alpha", 0.35)
-            sc.geometry(f"{self.app.winfo_width()}x{self.app.winfo_height()}+{self.app.winfo_rootx()}+{self.app.winfo_rooty()}")
-            sc.transient(self.app)
-            self._scrim = sc
-        except Exception:
-            self._scrim = None
+        self._scrim = None
         self.geometry(f"{w}x{h}+{x}+{y}")
         self.deiconify()
         try:
             self.lift()
+            self.focus_force()
             self.grab_set()
         except Exception:
             pass
@@ -451,6 +486,9 @@ class DfuWizard(Sheet):
         self.part_lbl = tk.Label(self.body, text=T("dfu_part", n=part, purpose=purpose), font=app.theme.font(13, "bold"),
                                  fg=app.theme["accent_text"], bg=app.theme["surface"], anchor="w")
         self.part_lbl.pack(fill="x", pady=(12, 0))
+        self.status_lbl = tk.Label(self.body, text=T("dfu_live_none"), font=app.theme.font(12, "bold"),
+                                   fg=app.theme["text2"], bg=app.theme["surface"], anchor="w")
+        self.status_lbl.pack(fill="x", pady=(6, 0))
         self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.dyn = tk.Frame(self.body, bg=app.theme["surface"])
         self.dyn.pack(fill="x", pady=(14, 0))
@@ -491,6 +529,7 @@ class DfuWizard(Sheet):
         self.running = True
         self.i, self.left = 0, self.PHASES[0][0]
         close_finder_windows()
+        self._set_status("none")
         threading.Thread(target=self._watch, daemon=True).start()
         self._tick()
 
@@ -502,12 +541,40 @@ class DfuWizard(Sheet):
         self.alive = False
         self.done("cancel")
 
+    def _set_status(self, mode):
+        th = self.app.theme
+        T = self.app.T
+        if not self.alive:
+            return
+        try:
+            if mode == "dfu":
+                self.status_lbl.config(text=T("dfu_live_dfu"), fg=th["ok"])
+            elif mode == "recovery":
+                self.status_lbl.config(text=T("dfu_live_recovery"), fg=th["warn"])
+            else:
+                self.status_lbl.config(text=T("dfu_live_none"), fg=th["text2"])
+        except tk.TclError:
+            pass
+
     def _watch(self):
+        last = None
         while self.alive and not self.found:
-            if device_mode() == "dfu":
-                close_finder_windows()
-                self.found = True
-                return
+            mode = device_mode()
+            if mode != last:
+                last = mode
+                if mode == "dfu":
+                    close_finder_windows()
+                    self.app.bring_to_front()
+                    try:
+                        self.after(0, lambda: self._set_status("dfu"))
+                    except Exception:
+                        pass
+                    self.found = True
+                    return
+                try:
+                    self.after(0, lambda m=mode or "none": self._set_status(m))
+                except Exception:
+                    pass
             time.sleep(0.7)
 
     def _draw(self, frac, label):
@@ -667,6 +734,8 @@ class App(tk.Tk):
         self._render()
         self.after(40, self._pump)
         self.after(90, self._tick)
+        self._dev_last_mode = None
+        threading.Thread(target=self._watch_device, daemon=True).start()
         self.after(1200, self._poll_appearance)
         self.protocol("WM_DELETE_WINDOW", self._close)
         self.bind("<Configure>", self._on_configure)
@@ -707,6 +776,38 @@ class App(tk.Tk):
         self._card_sub = tk.Label(self._card_body, text="", font=th.font(12), fg=th["text2"], bg=th["surface"],
                                   anchor="w", justify="left", wraplength=300)
         self._card_btn_row = tk.Frame(self._card_body, bg=th["surface"])
+
+    # ------------------------------------------------------------ device watcher (any device, any screen)
+    def bring_to_front(self):
+        def apply():
+            try:
+                self.deiconify()
+                self.lift()
+                self.attributes("-topmost", True)
+                self.focus_force()
+                self.after(1400, lambda: self.attributes("-topmost", False))
+            except tk.TclError:
+                pass
+            if sys.platform == "darwin":
+                try:
+                    subprocess.run(["osascript", "-e",
+                                    'tell application "System Events" to set frontmost of (first process whose unix id is %d) to true' % os.getpid()],
+                                   capture_output=True, timeout=5)
+                except Exception:
+                    pass
+        self._ui(apply)
+
+    def _watch_device(self):
+        while True:
+            try:
+                mode = device_mode()
+            except Exception:
+                mode = None
+            if mode in ("dfu", "recovery") and self._dev_last_mode is None:
+                close_finder_windows()
+                self.bring_to_front()
+            self._dev_last_mode = mode
+            time.sleep(1.2)
 
     # ------------------------------------------------------------ appearance poll
     def _poll_appearance(self):
@@ -770,6 +871,7 @@ class App(tk.Tk):
     def _build_gate(self):
         th = self.theme
         self._gate_deps = None
+        self._gate_details = False
         wrap = tk.Frame(self.container, bg=th["bg"])
         wrap.pack(fill="both", expand=True, padx=40, pady=28)
         top = tk.Frame(wrap, bg=th["bg"])
@@ -783,16 +885,19 @@ class App(tk.Tk):
         self._gate_list.pack(fill="both", expand=True)
         bottom = tk.Frame(wrap, bg=th["bg"])
         bottom.pack(fill="x", pady=(14, 0))
-        self._gate_hint = self._lbl(bottom, "", 13, "normal", "text2")
+        self._gate_hint = self._lbl(bottom, "", 12, "normal", "text2")
         self._gate_hint.pack(side="left")
-        self._gate_again = ui.RoundButton(bottom, th, self.T("gate_check_again"), self._refresh_gate, "secondary")
-        self._gate_again.pack(side="right", padx=(8, 0))
         self._gate_go = ui.RoundButton(bottom, th, self.T("gate_continue"), self._gate_continue, "primary")
         self._gate_go.pack(side="right")
+        self._gate_again = ui.RoundButton(bottom, th, self.T("gate_check_again"), self._refresh_gate, "secondary")
+        self._gate_again.pack(side="right", padx=(0, 8))
+        self._gate_det = ui.RoundButton(bottom, th, self.T("details_show_gate"), self._toggle_gate_details, "quiet")
+        self._gate_det.pack(side="right", padx=(0, 8))
+        self._gate_help = ui.RoundButton(bottom, th, self.T("gate_device_help"), self._gate_device_help, "secondary")
+        self._gate_help.pack(side="left", padx=(8, 0))
         self._refresh_gate()
 
     def _refresh_gate(self):
-        th = self.theme
         for w in self._gate_list.winfo_children():
             w.destroy()
         self._gate_rows = {}
@@ -802,21 +907,18 @@ class App(tk.Tk):
         self._update_gate()
 
     def _dep_name(self, key):
-        return GT.get("dep_" + key, key)
+        return self.T("dep_" + key) if ("dep_" + key) in STR.get(self.st.lang, {}) else GT.get("dep_" + key, key)
 
     def _gate_row(self, dep):
         th = self.theme
-        t = self.st.lang
-        G = self._vi_gt() if t == "vi" else self._en_gt()
-        row = tk.Frame(self._gate_list, bg=th["surface"], highlightthickness=1, highlightbackground=th["sep"], padx=14, pady=10)
-        row.pack(fill="x", pady=(0, 8))
+        row = tk.Frame(self._gate_list, bg=th["surface"], highlightthickness=1, highlightbackground=th["sep"], padx=14, pady=8)
+        row.pack(fill="x", pady=(0, 6))
         icon = tk.Canvas(row, width=18, height=18, bg=th["surface"], highlightthickness=0)
         icon.pack(side="left")
         left = tk.Frame(row, bg=th["surface"])
         left.pack(side="left", padx=(12, 0), fill="x", expand=True)
-        name = tk.Label(left, text=self._dep_name(dep.key), font=th.font(13, "bold"), fg=th["text"], bg=th["surface"], anchor="w")
-        name.pack(fill="x")
-        detail = tk.Label(left, text=dep.detail, font=th.font(12), fg=th["text2"], bg=th["surface"], anchor="w", justify="left", wraplength=620)
+        tk.Label(left, text=self._dep_name(dep.key), font=th.font(13, "bold"), fg=th["text"], bg=th["surface"], anchor="w").pack(fill="x")
+        detail = tk.Label(left, text="", font=th.font(12), fg=th["text2"], bg=th["surface"], anchor="w", justify="left", wraplength=620)
         detail.pack(fill="x")
         right = tk.Frame(row, bg=th["surface"])
         right.pack(side="right")
@@ -824,50 +926,45 @@ class App(tk.Tk):
         self._gate_rows[dep.key] = data
         self._paint_gate_row(data)
 
-    @staticmethod
-    def _vi_gt():
-        return {"ok": "Đã có", "missing": "Còn thiếu", "install": "Cài", "installing": "Đang cài…", "retry": "Thử lại",
-                "fail": "Cài chưa được: {msg}", "missing_kit": "chưa có bản Legacy iOS Kit", "missing_venv": "chưa có venv",
-                "disk_ok": "Còn trống {g:.1f} GB", "usb_ok": "Đọc được USB", "usb_no_device": "USB sẵn sàng, chưa thấy máy nào cắm",
-                "usb_bad": "Không mở được USB/DFU", "xcode_waiting": "Đã mở hộp thoại cài Xcode CLT — làm xong bấm Kiểm tra lại",
-                "udev_ok": "Đã có rule udev cho Apple", "udev_missing": "chưa có rule udev cho thiết bị Apple", "missing": "Còn thiếu"}
-
-    @staticmethod
-    def _en_gt():
-        return {"ok": "Ready", "missing": "Missing", "install": "Install", "installing": "Installing…", "retry": "Try again",
-                "fail": "Install failed: {msg}", "missing_kit": "Legacy iOS Kit not found", "missing_venv": "no venv yet",
-                "disk_ok": "{g:.1f} GB free", "usb_ok": "USB reachable", "usb_no_device": "USB ready, no device attached yet",
-                "usb_bad": "USB/DFU not reachable", "xcode_waiting": "The Xcode CLT dialog is open — finish it, then check again",
-                "udev_ok": "Apple udev rule present", "udev_missing": "no udev rule for Apple devices", "missing": "not found"}
-
-    def _gt(self):
-        return self._vi_gt() if self.st.lang == "vi" else self._en_gt()
+    def _toggle_gate_details(self):
+        self._gate_details = not self._gate_details
+        self._gate_det.set_text(self.T("details_hide_gate") if self._gate_details else self.T("details_show_gate"))
+        for data in self._gate_rows.values():
+            self._paint_gate_row(data)
 
     def _paint_gate_row(self, data):
         th = self.theme
-        G = self._gt()
         dep = data["dep"]
         c = data["icon"]
         c.delete("all")
         right = data["right"]
         for w in right.winfo_children():
             w.destroy()
+        detail = dep.detail
+        if self._gate_details and dep.raw:
+            detail = detail + " · " + dep.raw
         if dep.busy:
             ui.draw_icon(c, 1, 1, "clock", th["accent"])
             data["detail"].config(text=self.T("installing"), fg=th["accent_text"])
             ui.RoundButton(right, th, self.T("installing"), None, "secondary").set_enabled(False)
             return
+        if dep.state == "wait":
+            ui.draw_icon(c, 1, 1, "info", th["accent_text"])
+            data["detail"].config(text=detail, fg=th["text2"])
+            tk.Label(right, text=self.T("gate_wait_device"), font=th.font(12, "bold"), fg=th["text2"], bg=th["surface"]).pack(side="right")
+            return
         if dep.ok:
             ui.draw_icon(c, 1, 1, "check", th["ok"])
-            data["detail"].config(fg=th["text2"])
-            tk.Label(right, text=G["ok"], font=th.font(12, "bold"), fg=th["ok"], bg=th["surface"]).pack(side="right")
+            data["detail"].config(text=detail, fg=th["text2"])
+            tk.Label(right, text=self.T("gate_ok"), font=th.font(12, "bold"), fg=th["ok"], bg=th["surface"]).pack(side="right")
         else:
             ui.draw_icon(c, 1, 1, "warning", th["warn"])
+            data["detail"].config(text=detail, fg=th["text2"])
             if dep.fix:
-                lbl = self.T("retry") if getattr(self, "_gate_last_fail", None) == dep.key else G["install"]
+                lbl = self.T("retry") if getattr(self, "_gate_last_fail", None) == dep.key else self.T("install")
                 ui.RoundButton(right, th, lbl, lambda d=dep: self._run_gate_fix(d), "secondary").pack(side="right")
             else:
-                tk.Label(right, text=G["missing"], font=th.font(12, "bold"), fg=th["warn"], bg=th["surface"]).pack(side="right")
+                tk.Label(right, text=self.T("gate_missing"), font=th.font(12, "bold"), fg=th["warn"], bg=th["surface"]).pack(side="right")
 
     def _run_gate_fix(self, dep):
         if dep.busy:
@@ -890,13 +987,12 @@ class App(tk.Tk):
         if not ok:
             data = self._gate_rows.get(dep.key)
             if data is not None:
-                G = self._gt()
-                data["detail"].config(text=G["fail"].format(msg=(msg or "")[:160]), fg=self.theme["danger"])
+                data["detail"].config(text=self.T("gate_install_fail", msg=(msg or "")[:160]), fg=self.theme["danger"])
 
     def _update_gate(self):
         if not hasattr(self, "_gate_go") or self._gate_deps is None:
             return
-        bad = [d for d in self._gate_deps if not d.ok]
+        bad = [d for d in self._gate_deps if d.blocking and not d.ok]
         any_busy = any(d.busy for d in self._gate_deps)
         if bad:
             self._gate_hint.config(text=self.T("gate_wait", n=len(bad)))
@@ -906,8 +1002,38 @@ class App(tk.Tk):
             self._gate_go.set_enabled(not any_busy)
 
     def _gate_continue(self):
+        if any(d.blocking and not d.ok for d in (self._gate_deps or [])):
+            return
         self.st.screen = "picker"
         self._render()
+
+    def _gate_device_help(self):
+        """Check the USB cable / device and show the DFU steps right from the gate screen."""
+        th = self.theme
+        irc = os.path.join(kit_dir_from_config(), "bin", "macos" if sys.platform == "darwin" else "linux", "irecovery")
+        try:
+            out = subprocess.run([irc, "-q"], capture_output=True, text=True, timeout=6).stdout
+        except Exception:
+            out = ""
+        mode = None
+        model = None
+        for ln in out.splitlines():
+            if ln.startswith("MODE:"):
+                mode = ln.split(":", 1)[1].strip()
+            if ln.startswith("NAME:"):
+                model = ln.split(":", 1)[1].strip()
+        d = Sheet(self, self.T("gate_device_title"), 500)
+        if mode == "DFU":
+            d.text(self.T("gate_device_dfu").format(model=model or self.T("gate_unknown_device")))
+        elif mode == "Recovery":
+            d.text(self.T("gate_device_recovery").format(model=model or self.T("gate_unknown_device")))
+        else:
+            d.text(self.T("gate_device_none"))
+        tk.Label(d.body, text=self.T("gate_device_steps"), font=th.font(13), fg=th["text"], bg=th["surface"],
+                 anchor="w", justify="left", wraplength=440).pack(fill="x", pady=(10, 0))
+        row = d.row()
+        ui.RoundButton(row, th, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+        d.show()
 
     # ==================================================================== picker screen
     def _build_picker(self):
@@ -967,6 +1093,44 @@ class App(tk.Tk):
         return card
 
     # ==================================================================== device screen
+    def _main_label(self):
+        src = self.dev["source"]
+        if src == "skeuse":
+            return self.T("btn_install_phone")
+        if src == "n0ir":
+            return self.T("btn_install_ipod")
+        if src == "lik":
+            return self.T("btn_lik_restore")
+        return self.T("setup_phone")
+
+    def _boot_label(self):
+        src = self.dev["source"]
+        if src == "skeuse" or src == "n0ir":
+            return self.T("btn_boot_skeuse")
+        if src == "lik":
+            return self.T("btn_lik_sshrd")
+        return self.T("boot_phone")
+
+    def _do_main(self, confirm=True):
+        src = self.dev["source"]
+        if src == "skeuse":
+            return self._skeuse_install()
+        if src == "n0ir":
+            return self._n0ir_install()
+        if src == "lik":
+            return self._lik_restore()
+        return self._setup_flow()
+
+    def _do_boot(self, confirm=True):
+        src = self.dev["source"]
+        if src == "skeuse":
+            return self._skeuse_boot()
+        if src == "n0ir":
+            return self._n0ir_boot()
+        if src == "lik":
+            return self._lik_sshrd()
+        return self._boot_only()
+
     def _build_device(self):
         th = self.theme
         self.dev = DEV_BY_KEY.get(self.st.device_key, DEVICES[0])
@@ -1003,9 +1167,9 @@ class App(tk.Tk):
         self._actions = tk.Frame(main, bg=th["bg"])
         self._actions.pack(fill="x", padx=28, pady=(12, 0))
         self._run_lbl = tk.Label(self._actions, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], anchor="w")
-        self._btn_boot = ui.RoundButton(self._actions, th, self.T("boot_phone"), self._boot_only, "secondary")
+        self._btn_boot = ui.RoundButton(self._actions, th, self._boot_label(), self._do_boot, "secondary")
         self._btn_boot.pack(side="left", padx=(0, 8))
-        self._btn_main = ui.RoundButton(self._actions, th, self.T("setup_phone"), self._setup_flow, "primary")
+        self._btn_main = ui.RoundButton(self._actions, th, self._main_label(), self._do_main, "primary")
         self._btn_main.pack(side="left")
         self._btn_stop = ui.RoundButton(self._actions, th, self.T("stop_safe"), self._stop, "secondary")
         self._erase_card = tk.Frame(main, bg=th["danger_soft"], highlightthickness=1, highlightbackground=th["danger"], padx=14, pady=10)
@@ -1015,7 +1179,7 @@ class App(tk.Tk):
         ui.draw_icon(ec, 1, 1, "warning", th["danger"])
         tk.Label(self._erase_card, text=self.T("erase_warn", device=self.dev["name"]), font=th.font(12), fg=th["text"],
                  bg=th["danger_soft"], anchor="w", justify="left", wraplength=430).pack(side="left", padx=(10, 0), fill="x", expand=True)
-        self._btn_erase = ui.RoundButton(self._erase_card, th, self.T("erase_btn"), self._setup_flow, "danger", height=32)
+        self._btn_erase = ui.RoundButton(self._erase_card, th, self.T("erase_btn"), self._do_main, "danger", height=32)
         self._btn_erase.pack(side="right")
         self._grid_wrap = tk.Frame(main, bg=th["bg"])
         self._grid_wrap.pack(fill="x", padx=28, pady=(14, 0))
@@ -1081,14 +1245,16 @@ class App(tk.Tk):
             name, desc = self._phase_label(key)
             if s == "active":
                 ui.round_rect(c, 10, y - 4, 226, y + 50, 10, fill=th["bg"], outline=th["bg"])
-            col = th["ok"] if s == "done" else (th["accent"] if s == "active" else th["sep"])
+            col = th["ok"] if s == "done" else (th["danger"] if s == "err" else (th["accent"] if s == "active" else th["sep"]))
             c.create_oval(20, y + 4, 44, y + 28, fill=col if s != "todo" else th["side"], outline=col, width=2)
             if s == "done":
                 ui.draw_icon(c, 24, y + 8, "check", th["side"] if self.theme.dark else "#FFFFFF", 16, 2)
+            elif s == "err":
+                ui.draw_icon(c, 24, y + 8, "error", th["side"] if self.theme.dark else "#FFFFFF", 16, 2)
             else:
                 c.create_text(32, y + 16, text=str(i + 1), fill=th["side"] if s == "active" else th["side_muted"], font=th.font(12, "bold"))
             c.create_text(56, y + 10, text=name, anchor="w", fill=th["text"] if s != "todo" else th["text2"], font=th.font(13, "bold" if s == "active" else "normal"))
-            c.create_text(56, y + 28, text=desc, anchor="w", fill=th["text2"], font=th.font(11))
+            c.create_text(56, y + 28, text=desc, anchor="w", fill=th["danger"] if s == "err" else th["text2"], font=th.font(11))
             if i < 4:
                 c.create_line(32, y + 30, 32, y + 54, fill=th["ok"] if s == "done" else th["sep"], width=2)
             y += 60
@@ -1215,7 +1381,10 @@ class App(tk.Tk):
                 self._info.pack(fill="x", padx=28, pady=(14, 0), after=self._bar_wrap.master if False else None)
                 self._info.pack_forget()
             self._info.pack(fill="x", padx=28, pady=(14, 0), before=self._actions)
-            self._erase_card.pack(fill="x", padx=28, pady=(10, 0), before=self._grid_wrap)
+            if self.dev["source"] == "ours":
+                self._erase_card.pack(fill="x", padx=28, pady=(10, 0), before=self._grid_wrap)
+            else:
+                self._erase_card.pack_forget()
         else:
             self._info.pack_forget()
             self._erase_card.pack_forget()
@@ -1242,10 +1411,8 @@ class App(tk.Tk):
             elif self._btn_stop.winfo_ismapped():
                 self._btn_stop.pack_forget()
         else:
-            if self._run_lbl.winfo_ismapped():
-                self._run_lbl.pack_forget()
-            if self._btn_stop.winfo_ismapped():
-                self._btn_stop.pack_forget()
+            self._run_lbl.pack_forget()
+            self._btn_stop.pack_forget()
         # grid
         want = "cells" if (st.flow is not None) else "buttons"
         if self._grid_mode != want or not self._grid.winfo_children():
@@ -1324,7 +1491,7 @@ class App(tk.Tk):
             for w in (f, cv, lb, sub):
                 w.configure(bg=bg)
             f.configure(highlightbackground=border)
-            lb.configure(fg=fg)
+            lb.configure(text=step["label"], fg=fg)
             self._cell_icon(cv, s)
             sub.configure(text=self.T("cell_" + s), fg=th["danger"] if s == "err" else th["text2"])
 
@@ -1829,7 +1996,7 @@ class App(tk.Tk):
             def apply():
                 if key:
                     st.mark(key, "err")
-                st.set_status(self.T(title), self.T(sub), mode="err", stop=None)
+                st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None)
                 st.finish(False)
                 self._show_retry(title, sub, lambda: self._setup_flow(confirm=False))
             self._ui(apply)
@@ -1838,10 +2005,16 @@ class App(tk.Tk):
         enter("save_act", "st_save_act", "st_save_act_sub", stop=self.T("stop_safe"))
         self._touch_status()
         rc = self._spawn(["bash", "tools/activation-5s.sh", "save"])
+        bypass = False
         if rc != 0:
-            fail("save_act", "st_save_act_fail", "st_save_act_fail_sub")
-            return
-        self._ui(lambda: st.mark("save_act", "done"))
+            if self._ask_bypass():
+                bypass = True
+                self._ui(lambda: self._mark_bypass("save_act"))
+            else:
+                fail("save_act", "st_save_act_fail", "st_save_act_fail_sub")
+                return
+        else:
+            self._ui(lambda: st.mark("save_act", "done"))
 
         # build
         built = all(os.path.exists(os.path.join(ROOT, p)) for p in ("boot/iBEC.img4", "work/rootfs/image/root.tar"))
@@ -1908,16 +2081,62 @@ class App(tk.Tk):
             return
         self._ui(lambda: st.mark("dfu3", "done"))
 
-        # restore activation on the freshly booted iOS 6
-        enter("restore_act", "st_restore_act", "st_restore_act_sub", stop=self.T("stop_safe"))
-        self._touch_status()
-        rc = self._spawn(["bash", "tools/activation-5s.sh", "restore"])
-        if rc != 0:
-            fail("restore_act", "st_restore_act_fail", "st_restore_act_fail_sub")
-            return
-        self._ui(lambda: st.mark("restore_act", "done"))
+        # restore activation on the freshly booted iOS 6 (skipped only when the device is already bypassed)
+        if bypass:
+            self._ui(lambda: self._mark_bypass("restore_act"))
+        else:
+            enter("restore_act", "st_restore_act", "st_restore_act_sub", stop=self.T("stop_safe"))
+            self._touch_status()
+            rc = self._spawn(["bash", "tools/activation-5s.sh", "restore"])
+            if rc != 0:
+                fail("restore_act", "st_restore_act_fail", "st_restore_act_fail_sub")
+                return
+            self._ui(lambda: st.mark("restore_act", "done"))
         self._ui(lambda: (st.set_status(self.T("st_done"), "", None, None, mode="run", stop=None), st.finish(True, complete=True)))
         self._ui(lambda: self._show_success(True))
+
+    def _mark_bypass(self, key):
+        st = self.st
+        i = st.index_of(key)
+        if i is None:
+            return
+        st.steps[i]["label"] = self.T("bypass_skip")
+        st.steps[i]["status"] = "done"
+        st.emit()
+
+    def _ask_bypass(self):
+        """Called from a worker thread: two-layer opt-in to skip activation save/restore on an already-bypassed device."""
+        ev = threading.Event()
+        out = {}
+
+        def open_ui():
+            try:
+                out["ok"] = self._bypass_dialogs()
+            except Exception:
+                out["ok"] = False
+            ev.set()
+
+        self.after(0, open_ui)
+        ev.wait()
+        return out.get("ok", False)
+
+    def _bypass_dialogs(self):
+        th = self.theme
+        d = Sheet(self, self.T("bypass_title"), 500)
+        d.esc_value = False
+        d.text(self.T("bypass_text", device=self.dev["name"]))
+        row = d.row()
+        ui.RoundButton(row, th, self.T("bypass_btn"), lambda: d.done(True), "danger").pack(side="right")
+        ui.RoundButton(row, th, self.T("bypass_no"), lambda: d.done(False), "primary").pack(side="right", padx=(0, 8))
+        if not d.show():
+            return False
+        d2 = Sheet(self, self.T("bypass2_title"), 500)
+        d2.esc_value = False
+        d2.text(self.T("bypass2_text", device=self.dev["name"]))
+        row = d2.row()
+        ui.RoundButton(row, th, self.T("bypass2_ok"), lambda: d2.done(True), "danger").pack(side="right")
+        ui.RoundButton(row, th, self.T("bypass_no"), lambda: d2.done(False), "primary").pack(side="right", padx=(0, 8))
+        return bool(d2.show())
 
     def _stop_for(self, key):
         if key in ("dfu1", "dfu2", "dfu3"):
@@ -1942,13 +2161,13 @@ class App(tk.Tk):
         self._ui(lambda: (st.enter("prepare"), st.set_status(self.T("st_prepare"), self.T("st_prepare_sub"), mode="run", stop=self.T("stop_safe"))))
         missing = [f for f in ("iBSS.img4", "iBEC.full.img4", "kernel.stage3.img4", "DeviceTree.img4") if not os.path.exists(os.path.join(ROOT, "boot", f))]
         if missing:
-            self._ui(lambda: (st.mark("prepare", "err"), st.set_status(self.T("st_fail"), self.T("st_fail_sub"), mode="err", stop=None), st.finish(False)))
+            self._ui(lambda: (st.mark("prepare", "err"), st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None), st.finish(False)))
             self._ui(lambda: self._show_retry("st_fail", "st_fail_sub", lambda: self._boot_only(confirm=False)))
             return
         self._ui(lambda: st.mark("prepare", "done"))
         self._ui(lambda: (st.enter("dfu"), st.set_status(self.T("st_boot_dfu"), self.T("st_need_dfu_sub"), mode="wait", stop=self.T("stop_wait"))))
         if not self._ask_dfu(3, self.T("dfu_step_3")):
-            self._ui(lambda: (st.mark("dfu", "err"), st.set_status(self.T("st_fail"), self.T("st_fail_sub"), mode="err", stop=None), st.finish(False)))
+            self._ui(lambda: (st.mark("dfu", "err"), st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None), st.finish(False)))
             self._ui(lambda: self._show_retry("st_fail", "st_fail_sub", lambda: self._boot_only()))
             return
         self._ui(lambda: st.mark("dfu", "done"))
@@ -1957,7 +2176,7 @@ class App(tk.Tk):
         rc = self._spawn(["./boot-ios6.sh", "full"])
         self._log(self.T("boot_exit", rc=rc))
         if rc != 0:
-            self._ui(lambda: (st.mark("send", "err"), st.set_status(self.T("st_fail"), self.T("st_fail_sub"), mode="err", stop=None), st.finish(False)))
+            self._ui(lambda: (st.mark("send", "err"), st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None), st.finish(False)))
             self._ui(lambda: self._show_retry("st_fail", "st_fail_sub", lambda: self._boot_only(confirm=False)))
             return
         self._ui(lambda: st.mark("send", "done"))
@@ -1986,6 +2205,7 @@ class App(tk.Tk):
         th = self.theme
         d = Sheet(self, self.T(title_key), 460)
         d.text(self.T(sub_key))
+        d.esc_value = False
         row = d.row()
         ui.RoundButton(row, th, self.T("retry"), lambda: d.done(True), "primary").pack(side="right")
         ui.RoundButton(row, th, self.T("cancel"), lambda: d.done(False), "quiet").pack(side="right", padx=(0, 8))
@@ -1997,6 +2217,7 @@ class App(tk.Tk):
         th = self.theme
         T = self.T
         d = Sheet(self, T("done_title") if ok else T("boot_fail_title"), 500)
+        d.esc_value = True if ok else False
         d.text(T("done_text", device=self.dev["name"]) if ok else T("boot_fail_text"))
         known = tk.Frame(d.body, bg=th["surface"])
         issues = [
@@ -2055,15 +2276,18 @@ class App(tk.Tk):
 
     def _one_upstream(self, title_key, cmd, cell_key, n0ir_kind=False, lik_kind=False, popup=False, completion=None):
         cells = self._cells_for_dev()
-        i = next((k for k, c in enumerate(cells) if c["key"] == cell_key), 0) if cell_key else None
-        steps = [(c["key"], self.T(c["label"]), c["phase"], "") for c in cells]
-        self.st.start_flow("upstream", steps, self.T(title_key), self.T("runs") + " ".join(cmd))
-        if i is not None:
-            for j in range(i):
-                self.st.steps[j]["status"] = "done"
-            self.st.steps[i]["status"] = "run"
-            self.st.active = i
+        chosen = next((c for c in cells if c["key"] == cell_key), None)
+        if chosen is None:
+            chosen = cells[0]
+        steps = [(chosen["key"], self.T(chosen["label"]), chosen["phase"], "")]
+        self.st.start_flow("upstream", steps, self.T(title_key), "")
+        self.st.steps[0]["status"] = "run"
+        self.st.active = 0
         self.st.stop_label = self.T("stop_safe")
+        if self.st.screen != "device":
+            self.st.screen = "device"
+            self._built_key = None
+            self._render()
         self.st.emit()
 
         def on_line(line):

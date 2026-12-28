@@ -143,13 +143,16 @@ class State:
 
     def phase_states(self):
         out = {}
+        any_err = any(s["status"] == CELL_ERR for s in self.steps)
         for pi, ph in enumerate(PHASES):
             cells = [s["status"] for s in self.steps if s["phase"] == ph]
             if not cells:
-                # a phase this flow skips is done once every earlier step is done
+                # a phase this flow skips is done once every earlier step is done and nothing failed
                 earlier = [s["status"] for s in self.steps if PHASES.index(s["phase"]) < pi]
-                out[ph] = "done" if earlier and all(c == CELL_DONE for c in earlier) else "todo"
-            elif any(c in (CELL_RUN, CELL_WAIT, CELL_ERR) for c in cells):
+                out[ph] = "done" if (earlier and all(c == CELL_DONE for c in earlier) and not any_err) else "todo"
+            elif any(c == CELL_ERR for c in cells):
+                out[ph] = "err"
+            elif any(c in (CELL_RUN, CELL_WAIT) for c in cells):
                 out[ph] = "active"
             elif all(c == CELL_DONE for c in cells):
                 out[ph] = "done"

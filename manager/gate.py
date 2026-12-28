@@ -1,20 +1,17 @@
 """First-run dependency gate: checked on every launch, on the platform the app runs on.
 
-macOS and Linux checks are both implemented; missing items get an install action that uses
-the system's own installer / package manager, never a password prompt inside the app."""
+Only real blockers stop the gate: a missing tool (with an install action) or a disk that is too
+full. The USB/DFU row is informational: it says whether a device is attached right now and never
+blocks, because the phone is only connected later, at the DFU step."""
 import os
-import shlex
 import shutil
 import subprocess
 import sys
 
-from gate_text import TEXT
-
 
 def _gib(path):
     try:
-        st = shutil.disk_usage(path)
-        return st.free / (1024 ** 3)
+        return shutil.disk_usage(path).free / (1024 ** 3)
     except Exception:
         return None
 
@@ -48,17 +45,18 @@ def _linux_admin(cmd):
     if shutil.which("pkexec"):
         p = subprocess.run(["pkexec", "sh", "-c", cmd], capture_output=True, text=True, timeout=900)
         return p.returncode == 0, (p.stdout + p.stderr).strip()
-    return False, "pkexec was not found; run in a terminal: " + cmd
+    return False, "pkexec not found"
 
 
 class Dep:
-    def __init__(self, key, ok, detail, fix=None, fix_label="", note=""):
-        self.key = key          # text key in TEXT
+    def __init__(self, key, detail, raw="", ok=True, fix=None, blocking=True, state=""):
+        self.key = key
+        self.detail = detail    # friendly one-line status shown on the gate screen
+        self.raw = raw          # technical detail, hidden behind "Xem chi tiết kỹ thuật"
         self.ok = ok
-        self.detail = detail
-        self.fix = fix          # callable returning (ok, message)
-        self.fix_label = fix_label
-        self.note = note
+        self.fix = fix
+        self.blocking = blocking
+        self.state = state      # "", "wait" (neutral: no device yet), "err"
         self.busy = False
 
 
@@ -66,84 +64,105 @@ def _brew():
     return _first("/opt/homebrew/bin/brew", "/usr/local/bin/brew", shutil.which("brew"))
 
 
+def _disk_dep(root, vi):
+    free = _gib(root)
+    built = os.path.isfile(os.path.join(root, "work", "rootfs", "image", "root.tar"))
+    need = 5 if built else 30
+    basis = ("đã có ảnh build ~17 GB" if built else "IPSW 5,3 GB + ảnh build ~17 GB + dư địa")
+    if free is None:
+        return Dep("disk", vi["missing"] if vi else "not found", ok=False)
+    if free >= need:
+        return Dep("disk", f"Còn trống {free:.1f} GB — cần tối thiểu {need} GB ({basis})",
+                   raw=f"free={free:.1f} GiB need={need} GiB", ok=True)
+    return Dep("disk", f"Chỉ còn {free:.1f} GB — cần tối thiểu {need} GB ({basis}); hãy dọn thêm {need - free:.1f} GB",
+               raw=f"free={free:.1f} GiB need={need} GiB", ok=False)
+
+
+def _usb_dep(irc, vi):
+    if not os.path.isfile(irc):
+        return Dep("usb", "Chưa có irecovery — cài Legacy iOS Kit trước", raw=irc, ok=False, blocking=True)
+    rc, out_txt = _run([irc, "-q"], timeout=6)
+    low = out_txt.lower()
+    if "mode: dfu" in low:
+        return Dep("usb", "Đã thấy máy ở chế độ DFU", raw=out_txt.strip().splitlines()[0] if out_txt.strip() else "", ok=True,
+                   blocking=False, state="ok")
+    if "mode: recovery" in low:
+        return Dep("usb", "Đã thấy máy ở Recovery", raw="", ok=True, blocking=False, state="ok")
+    if any(w in low for w in ("permission", "open failed", "libusb", "unable to open", "access denied")):
+        return Dep("usb", "Không mở được USB (thiếu quyền truy cập thiết bị)", raw=out_txt.strip()[-200:], ok=False,
+                   blocking=True)
+    return Dep("usb", "Chưa thấy máy — cắm cáp khi tới bước DFU", raw=f"irecovery -q rc={rc}", ok=True, blocking=False,
+               state="wait")
+
+
 def check_macos(root, kit):
-    T = TEXT
     out = []
-    # Homebrew
     brew = _brew()
-    out.append(Dep("brew", bool(brew), brew or T["missing"],
-                   fix=lambda: _install_brew(), fix_label=T["install"]))
-    # Python 3 with a real Tk import
+    out.append(Dep("brew", "Homebrew đã có" if brew else "Chưa có Homebrew", raw=brew or "not found", ok=bool(brew),
+                   fix=(lambda: _install_brew()) if not brew else None))
     ok = False
-    detail = ""
+    raw = ""
     for py in (sys.executable, shutil.which("python3.13"), shutil.which("python3")):
         if not py:
             continue
-        rc, out_txt = _run([py, "-c", "import sys, tkinter; print(tkinter.TkVersion); sys.exit(1 if tkinter.TkVersion < 8.6 else 0)"])
+        rc, txt = _run([py, "-c", "import sys, tkinter; print(tkinter.TkVersion); sys.exit(1 if tkinter.TkVersion < 8.6 else 0)"])
+        raw = (txt.strip().splitlines()[-1] if txt.strip() else "") or raw
         if rc == 0:
             ok = True
-            detail = out_txt.strip().splitlines()[-1] if out_txt.strip() else "OK"
+            raw = "Tk " + raw
             break
-        detail = out_txt.strip().splitlines()[-1] if out_txt.strip() else detail
-    out.append(Dep("python_tk", ok, ("Tk " + detail) if ok else detail,
-                   fix=lambda: _brew_run("install", "python-tk"), fix_label=T["install"]))
-    # Xcode Command Line Tools (clang + ld for the build)
-    rc, out_txt = _run(["xcode-select", "-p"])
-    xc = out_txt.strip() if rc == 0 else ""
+    out.append(Dep("python_tk", "Python 3 + Tk 8.6 đã có" if ok else "Thiếu Tk 8.6+", raw=raw, ok=ok,
+                   fix=None if ok else (lambda: _brew_run("install", "python-tk"))))
+    rc, txt = _run(["xcode-select", "-p"])
+    xc = txt.strip() if rc == 0 else ""
     clang = os.path.join(xc, "Toolchains/XcodeDefault.xctoolchain/usr/bin/clang") if xc else ""
-    out.append(Dep("xcode", bool(xc) and os.path.exists(clang), xc or T["missing"],
-                   fix=lambda: _install_xcode(), fix_label=T["install"]))
-    # ldid
+    ok = bool(xc) and os.path.exists(clang)
+    out.append(Dep("xcode", "Xcode Command Line Tools đã có" if ok else "Chưa có Xcode Command Line Tools", raw=xc or "not found",
+                   ok=ok, fix=None if ok else (lambda: _install_xcode())))
     ld = shutil.which("ldid") or _first(os.path.expanduser("~/theos/toolchain/darwin/arm64/bin/ldid"))
-    out.append(Dep("ldid", bool(ld), ld or T["missing"],
-                   fix=lambda: _brew_run("install", "ldid"), fix_label=T["install"]))
-    # Legacy iOS Kit
+    out.append(Dep("ldid", "ldid đã có" if ld else "Thiếu ldid", raw=ld or "not found", ok=bool(ld),
+                   fix=None if ld else (lambda: _brew_run("install", "ldid"))))
     irc = os.path.join(kit, "bin", "macos", "irecovery")
-    out.append(Dep("kit", os.path.isfile(irc), irc if os.path.isfile(irc) else T["missing_kit"],
-                   fix=lambda: _clone_kit(kit), fix_label=T["install"]))
-    # Python build dependencies inside the project venv
-    ok, detail = _venv_deps(root, "darwin")
-    out.append(Dep("pydeps", ok, detail, fix=lambda: _run_setup(root), fix_label=T["install"]))
-    # Disk space: the full build needs about 30 GB unless the images are already built
-    free = _gib(root)
-    need = 30 if not os.path.isfile(os.path.join(root, "work", "rootfs", "image", "root.tar")) else 5
-    out.append(Dep("disk", free is not None and free >= need,
-                   (T["disk_ok"].format(g=free) if free is not None else T["missing"]), fix=None))
-    # USB / DFU: irecovery can talk to the USB stack (no root on macOS)
-    ok_usb, d_usb = _usb_probe(irc)
-    out.append(Dep("usb", ok_usb, d_usb, fix=None))
+    out.append(Dep("kit", "Legacy iOS Kit đã có" if os.path.isfile(irc) else "Chưa có Legacy iOS Kit", raw=irc, ok=os.path.isfile(irc),
+                   fix=None if os.path.isfile(irc) else (lambda: _clone_kit(kit))))
+    ok, raw = _venv_deps(root)
+    out.append(Dep("pydeps", "Thư viện Python của dự án đã có" if ok else "Thiếu thư viện Python (venv)", raw=raw, ok=ok,
+                   fix=None if ok else (lambda: _run_setup(root))))
+    out.append(_disk_dep(root, None))
+    out.append(_usb_dep(irc, None))
     return out
 
 
 def check_linux(root, kit):
-    T = TEXT
     out = []
     pkg = _first(shutil.which("apt-get"), shutil.which("dnf"), shutil.which("pacman"))
-    out.append(Dep("pkg", bool(pkg), pkg or T["missing"], fix=None))
-    rc, out_txt = _run(["python3", "-c", "import tkinter, sys; sys.exit(1 if tkinter.TkVersion < 8.6 else 0)"])
-    out.append(Dep("python_tk", rc == 0, "Tk OK" if rc == 0 else (out_txt.strip().splitlines()[-1] if out_txt.strip() else T["missing"]),
-                   fix=lambda: _linux_apt("python3-tk"), fix_label=T["install"]))
-    out.append(Dep("usbmuxd", bool(shutil.which("usbmuxd")), shutil.which("usbmuxd") or T["missing"],
-                   fix=lambda: _linux_apt("usbmuxd"), fix_label=T["install"]))
-    out.append(Dep("libimobiledevice", bool(_first(shutil.which("iproxy"), shutil.which("ideviceinfo"))),
-                   shutil.which("iproxy") or shutil.which("ideviceinfo") or T["missing"],
-                   fix=lambda: _linux_apt("libimobiledevice-utils"), fix_label=T["install"]))
+    out.append(Dep("pkg", "Trình quản lý gói đã có" if pkg else "Thiếu trình quản lý gói (apt/dnf/pacman)", raw=pkg or "not found", ok=bool(pkg)))
+    rc, txt = _run(["python3", "-c", "import tkinter, sys; sys.exit(1 if tkinter.TkVersion < 8.6 else 0)"])
+    out.append(Dep("python_tk", "Python 3 + Tk 8.6 đã có" if rc == 0 else "Thiếu Tk 8.6+",
+                   raw=(txt.strip().splitlines()[-1] if txt.strip() else "python3 -c import tkinter"), ok=rc == 0,
+                   fix=None if rc == 0 else (lambda: _linux_apt("python3-tk"))))
+    out.append(Dep("usbmuxd", "usbmuxd đã có" if shutil.which("usbmuxd") else "Thiếu usbmuxd",
+                   raw=shutil.which("usbmuxd") or "not found", ok=bool(shutil.which("usbmuxd")),
+                   fix=None if shutil.which("usbmuxd") else (lambda: _linux_apt("usbmuxd"))))
+    imob = _first(shutil.which("iproxy"), shutil.which("ideviceinfo"))
+    out.append(Dep("libimobiledevice", "libimobiledevice đã có" if imob else "Thiếu libimobiledevice (iproxy)",
+                   raw=imob or "not found", ok=bool(imob),
+                   fix=None if imob else (lambda: _linux_apt("libimobiledevice-utils"))))
     udev = _udev_ok()
-    out.append(Dep("udev", udev, T["udev_ok"] if udev else T["udev_missing"],
-                   fix=lambda: _linux_udev(), fix_label=T["install"]))
+    out.append(Dep("udev", "Đã có rule udev cho thiết bị Apple" if udev else "Chưa có rule udev cho thiết bị Apple",
+                   raw="/etc/udev/rules.d (05ac)", ok=udev, fix=None if udev else (lambda: _linux_udev())))
     irc = os.path.join(kit, "bin", "linux", "x86_64", "irecovery")
-    out.append(Dep("kit", os.path.isfile(irc), irc if os.path.isfile(irc) else T["missing_kit"],
-                   fix=lambda: _clone_kit(kit), fix_label=T["install"]))
-    ok, detail = _venv_deps(root, "linux")
-    out.append(Dep("pydeps", ok, detail, fix=lambda: _run_setup(root), fix_label=T["install"]))
-    clang = shutil.which("clang") and shutil.which("make")
-    out.append(Dep("clang", bool(clang), clang or T["missing"], fix=lambda: _linux_apt("clang make"), fix_label=T["install"]))
-    free = _gib(root)
-    need = 30 if not os.path.isfile(os.path.join(root, "work", "rootfs", "image", "root.tar")) else 5
-    out.append(Dep("disk", free is not None and free >= need,
-                   (T["disk_ok"].format(g=free) if free is not None else T["missing"]), fix=None))
-    ok_usb, d_usb = _usb_probe(irc)
-    out.append(Dep("usb", ok_usb, d_usb, fix=None))
+    out.append(Dep("kit", "Legacy iOS Kit đã có" if os.path.isfile(irc) else "Chưa có Legacy iOS Kit", raw=irc, ok=os.path.isfile(irc),
+                   fix=None if os.path.isfile(irc) else (lambda: _clone_kit(kit))))
+    ok, raw = _venv_deps(root)
+    out.append(Dep("pydeps", "Thư viện Python của dự án đã có" if ok else "Thiếu thư viện Python (venv)", raw=raw, ok=ok,
+                   fix=None if ok else (lambda: _run_setup(root))))
+    clang = bool(shutil.which("clang") and shutil.which("make"))
+    out.append(Dep("clang", "clang + make đã có" if clang else "Thiếu clang + make",
+                   raw=f"{shutil.which('clang')} {shutil.which('make')}", ok=clang,
+                   fix=None if clang else (lambda: _linux_apt("clang make"))))
+    out.append(_disk_dep(root, None))
+    out.append(_usb_dep(irc, None))
     return out
 
 
@@ -152,24 +171,14 @@ def check(root, kit):
 
 
 # ---------------------------------------------------------------- individual probes
-def _venv_deps(root, plat):
+def _venv_deps(root):
     py = os.path.join(root, "venv", "bin", "python")
     if not os.path.isfile(py):
-        return False, TEXT["missing_venv"]
-    mods = "import pyimg4, numpy, capstone, unicorn, zstandard"
-    rc, out_txt = _run([py, "-c", mods])
+        return False, "venv/bin/python not found"
+    rc, out_txt = _run([py, "-c", "import pyimg4, numpy, capstone, unicorn, zstandard"])
     if rc == 0:
-        return True, py
+        return True, os.path.realpath(py)
     return False, out_txt.strip().splitlines()[-1] if out_txt.strip() else py
-
-
-def _usb_probe(irc):
-    if not os.path.isfile(irc):
-        return False, TEXT["missing"]
-    rc, out_txt = _run([irc, "-q"], timeout=6)
-    if rc in (0, 1):
-        return True, (TEXT["usb_ok"] if rc == 0 else TEXT["usb_no_device"])
-    return False, out_txt.strip().splitlines()[-1] if out_txt.strip() else TEXT["usb_bad"]
 
 
 def _udev_ok():
@@ -190,10 +199,11 @@ def _udev_ok():
 def _brew_run(*args):
     brew = _brew()
     if not brew:
-        return False, TEXT["missing"]
+        return False, "Homebrew not found"
     try:
         p = subprocess.run([brew, *args], capture_output=True, text=True, timeout=1200)
-        return p.returncode == 0, ((p.stdout or "") + (p.stderr or "")).strip().splitlines()[-1] if (p.stdout or p.stderr) else ""
+        tail = ((p.stdout or "") + (p.stderr or "")).strip().splitlines()
+        return p.returncode == 0, tail[-1] if tail else ""
     except Exception as ex:
         return False, str(ex)
 
@@ -210,7 +220,7 @@ def _install_brew():
 def _install_xcode():
     try:
         subprocess.Popen(["xcode-select", "--install"])
-        return False, TEXT["xcode_waiting"]
+        return False, "The Xcode CLT installer dialog is open; finish it, then check again."
     except Exception as ex:
         return False, str(ex)
 
@@ -221,7 +231,8 @@ def _clone_kit(kit):
         p = subprocess.run(["git", "clone", "--depth", "1", "https://github.com/LukeZGD/Legacy-iOS-Kit", kit],
                            capture_output=True, text=True, timeout=900)
         ok = p.returncode == 0
-        return ok, (p.stdout + p.stderr).strip().splitlines()[-1] if (p.stdout or p.stderr) else kit
+        tail = (p.stdout + p.stderr).strip().splitlines()
+        return ok, tail[-1] if tail else kit
     except Exception as ex:
         return False, str(ex)
 
@@ -231,7 +242,8 @@ def _run_setup(root):
     try:
         p = subprocess.run(["bash", script], cwd=root, capture_output=True, text=True, timeout=1800)
         ok = p.returncode == 0
-        return ok, ((p.stdout or "") + (p.stderr or "")).strip().splitlines()[-1] if (p.stdout or p.stderr) else ""
+        tail = ((p.stdout or "") + (p.stderr or "")).strip().splitlines()
+        return ok, tail[-1] if tail else ""
     except Exception as ex:
         return False, str(ex)
 
@@ -245,7 +257,7 @@ def _linux_apt(pkgs):
     if shutil.which("pacman"):
         name = {"python3-tk": "tk", "libimobiledevice-utils": "libimobiledevice"}.get(pkgs, pkgs)
         return _linux_admin("pacman -S --noconfirm " + name)
-    return False, TEXT["missing"]
+    return False, "no package manager"
 
 
 def _linux_udev():
