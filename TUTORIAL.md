@@ -20,13 +20,9 @@ English is first, Tiếng Việt is below.
 
 ### 1. Open the Manager
 
-Open `ios6-manager.dmg` from the [v1.0.0 release](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) and drag **iOS 6 Manager** to Applications. Or download `ios6-manager.tar.gz`, unpack it, then:
+Open `ios6-manager.dmg` from the [v1.0.0 release](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) and drag **iOS 6 Manager** to Applications.
 
-- double-click **iOS 6 Manager.app**, or
-- run `./launch.sh` from the folder, or
-- run `python3 manager/ios6_manager.py`.
-
-On Linux, download `ios6-manager-linux.tar.gz` (or the `ios6-manager-x86_64.AppImage`) from the same release and run `./launch.sh` (or copy `linux/ios6-manager.desktop` to `~/.local/share/applications/`).
+On Linux, download `ios6-manager-x86_64.AppImage` from the same release, make it executable and run it; or from a git checkout run `./launch.sh` (or `python3 manager/ios6_manager.py`).
 
 The manager needs Python 3 with a working Tk. If no such Python is found, the app shows a dialog telling you to run `brew install python-tk`.
 
@@ -111,13 +107,9 @@ echo "checked" > work/flash/CHECK_OK
 
 ### 1. Mở Manager
 
-Mở `ios6-manager.dmg` trong [release v1.0.0](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) rồi kéo **iOS 6 Manager** vào Applications. Hoặc tải `ios6-manager.tar.gz`, giải nén, rồi:
+Mở `ios6-manager.dmg` trong [release v1.0.0](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0) rồi kéo **iOS 6 Manager** vào Applications.
 
-- nhấp đôi **iOS 6 Manager.app**, hoặc
-- chạy `./launch.sh`, hoặc
-- chạy `python3 manager/ios6_manager.py`.
-
-Trên Linux, tải `ios6-manager-linux.tar.gz` (hoặc `ios6-manager-x86_64.AppImage`) trong cùng release rồi chạy `./launch.sh` (hoặc chép `linux/ios6-manager.desktop` vào `~/.local/share/applications/`).
+Trên Linux, tải `ios6-manager-x86_64.AppImage` trong cùng release, cấp quyền chạy và chạy nó; hoặc từ git checkout chạy `./launch.sh` (hay `python3 manager/ios6_manager.py`).
 
 Manager cần Python 3 có Tk dùng được. Nếu không tìm thấy, app sẽ hiện hộp thoại nhắc chạy `brew install python-tk`.
 
