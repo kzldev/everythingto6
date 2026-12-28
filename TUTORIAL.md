@@ -20,7 +20,7 @@ English is first, Tiếng Việt is below.
 
 ### 1. Open the Manager
 
-Download `ios6-manager.tar.gz` from the [v1.0.0 release](https://github.com/kzldev/ios6-iphone5s-macos/releases/tag/v1.0.0), unpack it, then:
+Download `ios6-manager.tar.gz` from the [v1.0.0 release](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0), unpack it, then:
 
 - double-click **iOS 6 Manager.app**, or
 - run `./launch.sh` from the folder, or
@@ -107,7 +107,7 @@ echo "checked" > work/flash/CHECK_OK
 
 ### 1. Mở Manager
 
-Tải `ios6-manager.tar.gz` trong [release v1.0.0](https://github.com/kzldev/ios6-iphone5s-macos/releases/tag/v1.0.0), giải nén, rồi:
+Tải `ios6-manager.tar.gz` trong [release v1.0.0](https://github.com/kzldev/everythingto6/releases/tag/v1.0.0), giải nén, rồi:
 
 - nhấp đôi **iOS 6 Manager.app**, hoặc
 - chạy `./launch.sh`, hoặc
