@@ -302,11 +302,19 @@ def kit_dir_from_config():
 
 
 def skeuse_dir():
-    return os.environ.get("SKEUSE_DIR", os.path.expanduser("~/SkeuseManager"))
+    for d in (os.environ.get("SKEUSE_DIR"), os.path.expanduser("~/.capy/work/SkeuseManager"),
+              os.path.expanduser("~/SkeuseManager"), os.path.join(ROOT, "third_party", "SkeuseManager")):
+        if d and os.path.isdir(os.path.join(d, "skeuse_installer")):
+            return d
+    return os.environ.get("SKEUSE_DIR") or os.path.expanduser("~/SkeuseManager")
 
 
 def n0ir_dir():
-    return os.environ.get("N0IR_DIR", os.path.expanduser("~/n0ir"))
+    for d in (os.environ.get("N0IR_DIR"), os.path.expanduser("~/.capy/work/n0ir"),
+              os.path.expanduser("~/n0ir"), os.path.join(ROOT, "third_party", "n0ir")):
+        if d and os.path.isdir(os.path.join(d, "n0ir")):
+            return d
+    return os.environ.get("N0IR_DIR") or os.path.expanduser("~/n0ir")
 
 
 def legacy_kit_dir():
