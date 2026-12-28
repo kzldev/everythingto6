@@ -31,3 +31,21 @@ rm -f ios6-manager.tar.gz ios6-manager.tar.gz.sha256
 (cd "$STAGE" && COPYFILE_DISABLE=1 tar -czf "$OLDPWD/ios6-manager.tar.gz" * .githooks)
 shasum -a 256 ios6-manager.tar.gz > ios6-manager.tar.gz.sha256
 cat ios6-manager.tar.gz.sha256
+# Linux: the same tree (Python Tk manager, launch.sh) with a desktop entry.
+LIN=$(mktemp -d)
+trap 'rm -rf "$STAGE" "$LIN"' EXIT
+git archive HEAD | tar -x -C "$LIN"
+mkdir -p "$LIN/linux"
+cat > "$LIN/linux/ios6-manager.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=iOS 6 Manager
+Comment=iOS 6 manager for supported iPhones and iPod touch
+Exec=sh -c 'cd "$(dirname "$1")/.." && exec ./launch.sh' -- %k
+Terminal=false
+Categories=Utility;
+DESK
+rm -f ios6-manager-linux.tar.gz ios6-manager-linux.tar.gz.sha256
+(cd "$LIN" && COPYFILE_DISABLE=1 tar -czf "$OLDPWD/ios6-manager-linux.tar.gz" * .githooks)
+shasum -a 256 ios6-manager-linux.tar.gz > ios6-manager-linux.tar.gz.sha256
+cat ios6-manager-linux.tar.gz.sha256
