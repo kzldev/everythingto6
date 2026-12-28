@@ -1464,6 +1464,7 @@ class App(tk.Tk):
 
     def _status(self, key, sub_key=None, pct=None, label=None):
         T = self.T
+        self._sub_fixed = key in ("st_need_dfu", "st_dfu_fail")
         self.q.put(("text", (T(key), T(sub_key) if sub_key else "")))
         self.after(0, lambda: self._card_set(T(key), T(sub_key) if sub_key else "", pct))
         if pct is not None:
@@ -1592,7 +1593,8 @@ class App(tk.Tk):
                     self._lik_vers_done(*val)
         except queue.Empty:
             pass
-        if self.proc is not None and not self._stalled and time.time() - self._status_ts > 30:
+        if (self.proc is not None and not self._stalled and not getattr(self, "_sub_fixed", False)
+                and time.time() - self._status_ts > 30):
             self._stalled = True
             self.sub_lbl.config(text=self.T("st_stall"))
         self.after(40, self._pump)
