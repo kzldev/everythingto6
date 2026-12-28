@@ -13,7 +13,9 @@ if [ "${1:-}" = ssh ]; then
     "$B/iBoot64Patcher" boot/ssh/iBEC.dec "$T" -b "${m#*:}" >/dev/null; "$B/img4" -i "$T" -o "boot/ssh/iBEC.${m%%:*}.img4" -M "$M" -T ibec -A >/dev/null; done
   echo "boot/ssh ready"; exit
 fi
+[ -s boot/keys.txt ] || tools/keys-5s.sh || true
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt, see the top of this script"; exit 1; }
+[ -x venv/bin/python ] || tools/setup-macos.sh || tools/setup-linux.sh
 PY=venv/bin/python; REL=https://github.com/KiwiOnGit/Skeuse/releases/download/v1.2.9
 [ -s work/fw/n51_kernelcache.release.n51 ] && [ -s work/fw/n69_kernelcache.release.n69 ] || $PY tools/fetch.py work/fw
 [ -s release/skeuse-overlay.tar ] || curl -fL --retry 3 -o release/skeuse-overlay.tar $REL/skeuse-overlay.tar
