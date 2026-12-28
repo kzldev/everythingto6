@@ -16,5 +16,23 @@ usb_serial() {
     local d; for d in /sys/bus/usb/devices/*; do [ "$(cat "$d/idVendor" 2>/dev/null)" = 05ac ] && [ "$(cat "$d/bcdDevice" 2>/dev/null)" = 0601 ] && cat "$d/serial" && return 0; done
   fi
 }
+# pwn_phone: gaster pwn sometimes hangs on a busy USB port; cap each try, retry, then reset the device
+pwn_phone() {
+  local tries=${GASTER_TRIES:-3} secs=${GASTER_TIMEOUT:-20} i pid n
+  for i in $(seq "$tries"); do
+    "$B/gaster" pwn & pid=$!
+    n=0
+    while kill -0 "$pid" 2>/dev/null && [ "$n" -lt "$secs" ]; do sleep 1; n=$((n+1)); done
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -9 "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+      echo "gaster pwn hung (${secs}s, try $i/$tries), retrying..."
+      continue
+    fi
+    if wait "$pid"; then "$B/gaster" reset; return 0; fi
+    echo "gaster pwn failed (try $i/$tries), retrying..."
+  done
+  echo "gaster pwn did not finish after $tries tries: replug the phone in DFU mode and try again."
+  return 1
+}
 # bg CMD...: start a background helper that outlives the shell that started it (no setsid on macOS)
 bg() { if command -v setsid >/dev/null 2>&1; then setsid "$@" >/dev/null 2>&1 </dev/null & else "$@" >/dev/null 2>&1 </dev/null & fi; }

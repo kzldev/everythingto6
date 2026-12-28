@@ -17,7 +17,7 @@ fi
 q=$("$B/irecovery" -q 2>&1 || true); echo "$q" | grep -E '^(MODE|PRODUCT|MODEL|CPID):' || true
 grep -q 'MODE: DFU' <<<"$q" || { echo "The phone is not in DFU mode."; exit 1; }
 grep -qi 'CPID: 0x8960' <<<"$q" && grep -qi 'n51ap' <<<"$q" || { echo "Not an iPhone6,1 (n51ap), refusing."; exit 1; }
-if [ "${SKIP_PWN:-0}" != 1 ]; then "$B/gaster" pwn; "$B/gaster" reset; fi
+if [ "${SKIP_PWN:-0}" != 1 ]; then pwn_phone; fi
 echo "[1/6] iBSS"; "$B/irecovery" -f iBSS.img4
 for i in $(seq 30); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; sleep 1; done; sleep 1
 echo "[2/6] iBEC ($M)"; "$B/irecovery" -f iBEC.$M.img4 || true
