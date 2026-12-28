@@ -1428,12 +1428,23 @@ class App(tk.Tk):
         self._run_step("step_update", [["git", "pull", "--ff-only"], ["bash", self._setup_script()]])
 
     def _ask_dfu(self):
-        while True:
-            r = DfuWizard(self).show()
-            if r == "ok":
-                return True
-            if r != "again":
-                return False
+        out = {}
+        ev = threading.Event()
+
+        def ask():
+            while True:
+                r = DfuWizard(self).show()
+                if r == "ok":
+                    out["ok"] = True
+                    break
+                if r != "again":
+                    out["ok"] = False
+                    break
+            ev.set()
+
+        self.after(0, ask)
+        ev.wait()
+        return out.get("ok", False)
 
     def _boot_only(self):
         if self.picker.winfo_ismapped():
