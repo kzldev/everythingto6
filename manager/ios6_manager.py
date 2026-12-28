@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 from tkinter import filedialog, ttk
 
@@ -484,6 +485,7 @@ class DfuWizard(Dialog):
         self._buttons_start()
         self.running = False
         self.alive = True
+        self.found = False
 
     def _buttons_start(self):
         T = self.app.T
@@ -509,7 +511,15 @@ class DfuWizard(Dialog):
         ttk.Button(row, text=T("cancel"), style="Quiet.TButton", command=self._cancel).pack(side="left", padx=6)
         self.running = True
         self.i, self.left = 0, self.PHASES[0][0]
+        threading.Thread(target=self._watch, daemon=True).start()
         self._tick()
+
+    def _watch(self):
+        while self.alive and not self.found:
+            if device_mode() == "dfu":
+                self.found = True
+                return
+            time.sleep(0.7)
 
     def _cancel(self):
         self.alive = False
@@ -525,7 +535,7 @@ class DfuWizard(Dialog):
     def _tick(self):
         if not self.alive:
             return
-        if device_mode() == "dfu":
+        if self.found:
             self.alive = False
             self.done("ok")
             return
@@ -551,7 +561,7 @@ class DfuWizard(Dialog):
     def _check(self, n):
         if not self.alive:
             return
-        if device_mode() == "dfu":
+        if self.found:
             self.alive = False
             self.done("ok")
         elif n < 10:
@@ -749,7 +759,7 @@ class App(tk.Tk):
 
         self.action = tk.Frame(main, bg=BG)
         self.step_frame = tk.Frame(main, bg=BG)
-        self.det_btn = tk.Label(foot, text=self.T("show_details"), font=_font(11, "bold"), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
+        self.det_btn = tk.Label(foot, text=self.T("hide_details"), font=_font(11, "bold"), bg=BG, fg=MUTED, cursor="hand2", anchor="w")
         self.det_btn.pack(fill="x", padx=36, pady=(14, 4))
         self.det_btn.bind("<Button-1>", lambda e: self._toggle_details())
         logwrap = tk.Frame(foot, bg="#14161d")
@@ -757,7 +767,9 @@ class App(tk.Tk):
                                fg="#d4daea", relief="flat", padx=12, pady=10, state="disabled", wrap="word",
                                cursor="arrow", insertwidth=0, takefocus=0)
         self.details.pack(fill="both", expand=True)
+        logwrap.pack(fill="x")
         self._logwrap = logwrap
+        self.details_open = True
 
     def _draw_steps(self):
         c = self.steps_cv
@@ -1374,6 +1386,8 @@ class App(tk.Tk):
             self.q.put(("done", None))
 
     def _start_job(self, job):
+        if not self.details_open:
+            self._toggle_details()
         if not self.bar.winfo_ismapped():
             self.bar.pack(fill="x", padx=22, pady=(8, 4))
             self.bar_lbl.pack(fill="x", padx=22, pady=(0, 12))
