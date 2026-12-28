@@ -1653,11 +1653,13 @@ class App(tk.Tk):
             return rc
 
         def job():
+            built = all(os.path.exists(os.path.join(ROOT, p)) for p in ("boot/iBEC.img4", "work/rootfs/root.tar"))
             self.q.put(("text", (self.T("setting_up"), self.T("setting_up_sub"))))
             self.q.put(("step", 1))
-            for script in ("./prepare.sh", "./build-iboot.sh", "./build-kernel.sh", "./build-rootfs.sh"):
-                if self._spawn([script]) != 0:
-                    return fail()
+            if not built:
+                for script in ("./prepare.sh", "./build-iboot.sh", "./build-kernel.sh", "./build-rootfs.sh"):
+                    if self._spawn([script]) != 0:
+                        return fail()
             self.q.put(("step", 2))
             self._status("st_dfu")
             if not self._ask_dfu():
