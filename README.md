@@ -79,7 +79,7 @@ python3 manager/ios6_manager.py
 
 - macOS arm64 (Apple silicon) or x86_64 Linux, about 30 GB free, `python3`, Tk (for the manager), `libimobiledevice` (`iproxy`), `usbmuxd`
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) in `~/Legacy-iOS-Kit` (or `KIT=`; Olsro's fork also works in `~/.capy/work/Legacy-iOS-Kit`): gaster, irecovery, img4, iBoot64Patcher, sshpass
-- Python packages in `venv/`: `pyimg4 remotezip numpy capstone unicorn` (+ `zstandard` on macOS)
+- Python packages in `venv/`: `pyimg4 remotezip numpy capstone unicorn zstandard`
 - On macOS: `tools/setup-macos.sh` builds the Theos toolchain dir from Xcode's clang/ld and Homebrew's ldid
 
 No Apple files are included. The scripts work on firmware you download from Apple.
@@ -89,7 +89,7 @@ No Apple files are included. The scripts work on firmware you download from Appl
 ```sh
 git clone https://github.com/KiwiOnGit/Skeuse third_party/Skeuse
 git -C third_party/Skeuse checkout d1459a9
-python3 -m venv venv && venv/bin/pip install pyimg4 remotezip numpy capstone unicorn
+python3 -m venv venv && venv/bin/pip install pyimg4 remotezip numpy capstone unicorn zstandard
 ```
 
 1. Put these in `ipsw/`: `iPhone5,1_6.1.4_10B350.ipsw`, `iPhone6,1_10.2.1_14D27.ipsw`, `iPhone8,4_10.2.1_14D27.ipsw`.
