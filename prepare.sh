@@ -17,6 +17,7 @@ fi
 [ -s boot/keys.txt ] || tools/keys-5s.sh || true
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt, see the top of this script"; exit 1; }
 [ -x venv/bin/python ] || tools/setup-macos.sh || tools/setup-linux.sh
+for f in ipsw/iPhone5,1_6.1.4_10B350.ipsw ipsw/iPhone6,1_10.2.1_14D27.ipsw ipsw/iPhone8,4_10.2.1_14D27.ipsw; do [ -s "$f" ] || { tools/fetch-ipsw.sh; break; }; done
 PY=venv/bin/python; REL=https://github.com/KiwiOnGit/Skeuse/releases/download/v1.2.9
 [ -s work/fw/n51_kernelcache.release.n51 ] && [ -s work/fw/n69_kernelcache.release.n69 ] || $PY tools/fetch.py work/fw
 [ -s release/skeuse-overlay.tar ] || curl -fL --retry 3 -o release/skeuse-overlay.tar $REL/skeuse-overlay.tar
