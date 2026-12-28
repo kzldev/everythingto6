@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=iOS 6 Manager
+Comment=iOS 6 manager for supported iPhones and iPod touch
+Exec=sh -c 'cd "$(dirname "$1")/.." && exec ./launch.sh' -- %k
+Terminal=false
+Categories=Utility;

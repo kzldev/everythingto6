@@ -26,6 +26,8 @@ Download `ios6-manager.tar.gz` from the [v1.0.0 release](https://github.com/kzld
 - run `./launch.sh` from the folder, or
 - run `python3 manager/ios6_manager.py`.
 
+On Linux, download `ios6-manager-linux.tar.gz` from the same release, unpack it and run `./launch.sh` (or copy `linux/ios6-manager.desktop` to `~/.local/share/applications/`).
+
 If something is missing on the Mac, open **Settings**: it lists Xcode tools, ldid, Legacy iOS Kit, the firmware files and boot keys, and has buttons **Run macOS setup**, **Download firmware** and **Write boot keys** for them.
 
 Click **Select** on the iOS 6.1.4 card. The switch **Tiếng Việt / English** is in the top-right corner.
@@ -112,6 +114,8 @@ Tải `ios6-manager.tar.gz` trong [release v1.0.0](https://github.com/kzldev/eve
 - nhấp đôi **iOS 6 Manager.app**, hoặc
 - chạy `./launch.sh`, hoặc
 - chạy `python3 manager/ios6_manager.py`.
+
+Trên Linux, tải `ios6-manager-linux.tar.gz` trong cùng release, giải nén rồi chạy `./launch.sh` (hoặc chép `linux/ios6-manager.desktop` vào `~/.local/share/applications/`).
 
 Nếu máy còn thiếu gì, mở **Settings**: có bảng kiểm Xcode, ldid, Legacy iOS Kit, firmware và key boot, kèm nút **Chạy setup macOS**, **Tải firmware**, **Ghi key boot**.
 

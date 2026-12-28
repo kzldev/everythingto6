@@ -9,6 +9,7 @@
 !/.githooks/
 !/station/
 !/docs/
+!/linux/
 !/manager/
 !/ramdisk/
 !/device/
