@@ -513,6 +513,25 @@ class Dialog(tk.Toplevel):
         return self.result
 
 
+class Toast(tk.Toplevel):
+    """Floating iOS-style notice; disappears on its own."""
+
+    def __init__(self, app, text, ms=4000):
+        super().__init__(app)
+        self.overrideredirect(True)
+        try:
+            self.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        tk.Label(self, text=text, bg="#1c1f27", fg="#ffffff", font=_font(13, "bold"), padx=18, pady=12,
+                 wraplength=380, justify="left").pack()
+        self.update_idletasks()
+        x = app.winfo_rootx() + app.winfo_width() - self.winfo_reqwidth() - 24
+        y = app.winfo_rooty() + 56
+        self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        self.after(ms, self.destroy)
+
+
 class DfuWizard(Dialog):
     """Guide the owner through DFU timing: Power 3 s, Power+Home 10 s, release Power, keep Home 10 s."""
 
@@ -1380,6 +1399,15 @@ class App(tk.Tk):
         if pct is not None:
             self.q.put(("bar", (pct, T(label) if label else "")))
         self._touch_status()
+        if key in ("st_write1", "st_write2", "st_boot", "st_done"):
+            txt = T(key)
+            self.after(0, lambda: self._toast(txt))
+
+    def _toast(self, text):
+        try:
+            Toast(self, text)
+        except Exception:
+            pass
 
     def _status_from_line(self, line):
         s = line.strip()
