@@ -15,7 +15,7 @@ SP = 8  # spacing grid unit
 
 LIGHT = {
     "bg": "#F5F5F7", "surface": "#FFFFFF", "surface2": "#ECECF0", "text": "#1D1D1F",
-    "text2": "#5F6368", "text3": "#7A7D85", "sep": "#D2D2D7",
+    "text2": "#5F6368", "text3": "#6C6F76", "sep": "#D2D2D7",
     "accent": "#0A5FD6", "accent_hi": "#084FB3", "on_accent": "#FFFFFF",
     "accent_soft": "#E8F0FD", "accent_text": "#0A4FB5",
     "ok": "#147A3D", "ok_soft": "#E3F4EA", "warn": "#8A4B00", "warn_soft": "#FBEED8",
