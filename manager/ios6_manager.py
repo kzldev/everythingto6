@@ -1280,8 +1280,12 @@ class App(tk.Tk):
             return True
         prod = info.get("product", "")
         model = info.get("model", "")
-        want = self.dev["model"].split(" / ")[0]
-        if prod == want or model == self.dev["model"].split(" / ")[1] if " / " in self.dev["model"] else False:
+        parts = [x.strip() for x in self.dev["model"].split(" / ")]
+        want = parts[0]
+        want_model = parts[1] if len(parts) > 1 else ""
+        if not prod or prod == want or (want_model and model == want_model):
+            return True
+        if self.dev["source"] == "lik":
             return True
         if "iPod" in info.get("name", "") or prod in known:
             other = known.get(prod)
