@@ -160,6 +160,13 @@ STR = {
         "sub_ssh_fail": "Không lên SSH", "sub_pwn_ok": "Đã pwn xong, chuẩn bị gửi iBSS…",
         "sub_sending": "Đang gửi {what} lên máy…",
         "sub_ssh_replug": "Chưa thấy SSH sau 60 giây — rút cáp USB cắm lại (nên cắm thẳng vào máy tính), rồi đợi thêm ít phút.",
+        "sub_port62078": "Máy chưa mở được cổng 62078 — thử đổi cổng USB khác hoặc cáp khác, rồi đợi thêm.",
+        "st_port_fail": "Không nối được SSH: kẹt cổng 62078",
+        "st_port_fail_sub": "Máy có lên nhưng chưa nối được vào dịch vụ cổng 62078. Đổi cổng USB khác hoặc cáp khác (cắm thẳng vào máy tính), rồi bấm Thử lại — app làm tiếp từ DFU đang lỗi, không dựng lại.",
+        "dev_mismatch_title": "Sai máy đang cắm",
+        "dev_mismatch_text": "Máy đang cắm là {got}, nhưng thẻ đang chọn là {want}. Chưa chạy gì cả — hãy chọn đúng máy hoặc cắm đúng máy rồi thử lại.",
+        "unsupported_title": "Rất tiếc",
+        "unsupported_text": "Máy đang cắm là {got} — bản này chưa hỗ trợ máy đó. Các máy đang hỗ trợ: iPhone 5s, iPhone SE, iPhone 6s, iPhone 6s Plus, iPod touch 6.",
         "st_pwn_fail": "Máy chưa vào DFU đúng hoặc cáp chập chờn",
         "st_pwn_fail_sub": "Bước pwn (checkm8) không chạy được sau 3 lần. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
         "st_ssh_fail": "Máy không lên SSH sau khi flash",
@@ -303,6 +310,13 @@ STR = {
         "sub_ssh_fail": "SSH did not come up", "sub_pwn_ok": "pwn done, sending iBSS…",
         "sub_sending": "Sending {what} to the device…",
         "sub_ssh_replug": "No SSH after 60 seconds — unplug and replug the USB cable (straight into the Mac), then wait a little longer.",
+        "sub_port62078": "The device did not open port 62078 yet — try another USB port or cable, then wait a little longer.",
+        "st_port_fail": "SSH is not reachable: port 62078 is stuck",
+        "st_port_fail_sub": "The device booted but the port 62078 service did not answer. Try another USB port or cable (straight into the computer) and press Try again — the app continues from the failed DFU part without rebuilding.",
+        "dev_mismatch_title": "Wrong device connected",
+        "dev_mismatch_text": "The connected device is {got}, but the selected card is {want}. Nothing was run — select the right device or plug in the right one and try again.",
+        "unsupported_title": "Sorry",
+        "unsupported_text": "The connected device is {got} — this build does not support it yet. Supported devices: iPhone 5s, iPhone SE, iPhone 6s, iPhone 6s Plus, iPod touch 6.",
         "st_pwn_fail": "The device did not enter DFU properly or the cable is flaky",
         "st_pwn_fail_sub": "The pwn step (checkm8) failed after 3 tries. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
         "st_ssh_fail": "The device did not come up on SSH after the flash",
@@ -455,6 +469,24 @@ def device_mode():
     if "MODE: Recovery" in out:
         return "recovery"
     return None
+
+
+def detected_device():
+    """Read the device currently visible to irecovery (DFU or Recovery). Returns {product, model, name, mode} or None."""
+    try:
+        out = subprocess.run([IRECOVERY, "-q"], capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return None
+    info = {}
+    for ln in out.splitlines():
+        if ":" in ln:
+            k, _, v = ln.partition(":")
+            info[k.strip().upper()] = v.strip()
+    if "PRODUCT" not in info and "MODEL" not in info:
+        return None
+    mode = info.get("MODE", "")
+    return {"product": info.get("PRODUCT", ""), "model": info.get("MODEL", ""),
+            "name": info.get("NAME", "") or info.get("PRODUCT", ""), "mode": mode}
 
 
 # ====================================================================== widgets for the gate grid
@@ -1240,7 +1272,38 @@ class App(tk.Tk):
             return self.T("btn_lik_sshrd")
         return self.T("boot_phone")
 
+    def _device_gate(self):
+        """Before Cài/Boot: show which device is connected, block a mismatch, decline unsupported models."""
+        info = detected_device()
+        known = {d["model"].split(" / ")[0]: d for d in DEVICES}
+        if info is None:
+            return True
+        prod = info.get("product", "")
+        model = info.get("model", "")
+        want = self.dev["model"].split(" / ")[0]
+        if prod == want or model == self.dev["model"].split(" / ")[1] if " / " in self.dev["model"] else False:
+            return True
+        if "iPod" in info.get("name", "") or prod in known:
+            other = known.get(prod)
+            nm = other["name"] if other else info.get("name")
+            d = Sheet(self, self.T("dev_mismatch_title"), 500)
+            d.esc_value = False
+            d.text(self.T("dev_mismatch_text", got=f"{info.get('name') or prod} ({prod})", want=f"{self.dev['name']} ({want})"))
+            row = d.row()
+            ui.RoundButton(row, th := self.theme, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+            d.show()
+            return False
+        d = Sheet(self, self.T("unsupported_title"), 500)
+        d.esc_value = False
+        d.text(self.T("unsupported_text", got=f"{info.get('name') or prod} ({prod})"))
+        row = d.row()
+        ui.RoundButton(row, self.theme, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+        d.show()
+        return False
+
     def _do_main(self, confirm=True):
+        if not self._device_gate():
+            return
         src = self.dev["source"]
         if src == "skeuse":
             return self._skeuse_install()
@@ -1251,6 +1314,8 @@ class App(tk.Tk):
         return self._setup_flow()
 
     def _do_boot(self, confirm=True):
+        if not self._device_gate():
+            return
         src = self.dev["source"]
         if src == "skeuse":
             return self._skeuse_boot()
@@ -2010,6 +2075,11 @@ class App(tk.Tk):
             self._ssh_wait_t0 = None
             self._sub_only("sub_ssh_ok")
             return
+        if "62078" in low:
+            self._last_failure_kind = "port62078"
+            self._last_ssh_failed = True
+            self._sub_only("sub_port62078")
+            return
         if "ssh did not come up" in low:
             self._ssh_wait_t0 = None
             self._last_ssh_failed = True
@@ -2191,6 +2261,8 @@ class App(tk.Tk):
     SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
 
     def _dfu_fail_keys(self):
+        if self._last_failure_kind == "port62078":
+            return "st_port_fail", "st_port_fail_sub"
         if self._last_failure_kind == "ssh":
             return "st_ssh_fail", "st_ssh_fail_sub"
         if self._last_failure_kind == "pwn":

@@ -74,6 +74,8 @@ class State:
                 self.steps[j]["status"] = CELL_DONE
         self.steps[i]["status"] = mode
         self.active = i
+        self.pct = None
+        self.pct_label = ""
         if self.mode != "err":
             self.mode = mode
         self.emit()
