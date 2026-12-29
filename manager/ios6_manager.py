@@ -83,7 +83,7 @@ STR = {
         "cell_run": "đang chạy", "cell_wait": "chờ bạn", "cell_done": "xong", "cell_err": "lỗi", "cell_todo": "chưa tới",
         "step_counter": "BƯỚC {n} / {total}", "running_now": "Đang chạy: {what}",
         "stop_safe": "Dừng (chưa ghi gì)", "stop_wait": "Dừng (máy chưa đổi)", "stop_boot": "Dừng (máy vẫn ở DFU)",
-        "card_need": "CẦN BẠN THAO TÁC", "card_now": "ĐANG CHẠY", "card_open_guide": "Mở hướng dẫn DFU",
+        "card_need": "CẦN BẠN THAO TÁC", "card_now": "ĐANG CHẠY", "card_open_guide": "Mở hướng dẫn DFU", "card_hide": "Ẩn thẻ",
         "details_show": "Xem chi tiết kỹ thuật ▸", "details_hide": "Ẩn chi tiết kỹ thuật ▾",
         "setting_up": "Đang cài iOS 6", "setting_up_sub": "Dựng ảnh cài đặt rồi ghi vào máy. Mọi dữ liệu trên máy sẽ bị xoá.",
         "starting": "Đang khởi động iOS 6", "starting_sub": "Đưa máy vào DFU khi được nhắc, máy tính gửi chuỗi boot.",
@@ -233,7 +233,7 @@ STR = {
         "cell_run": "running", "cell_wait": "waiting for you", "cell_done": "done", "cell_err": "failed", "cell_todo": "not yet",
         "step_counter": "STEP {n} / {total}", "running_now": "Running: {what}",
         "stop_safe": "Stop (nothing written yet)", "stop_wait": "Stop (device unchanged)", "stop_boot": "Stop (device stays in DFU)",
-        "card_need": "NEEDS YOU", "card_now": "RUNNING", "card_open_guide": "Open DFU guide",
+        "card_need": "NEEDS YOU", "card_now": "RUNNING", "card_open_guide": "Open DFU guide", "card_hide": "Hide card",
         "details_show": "Technical details ▸", "details_hide": "Hide technical details ▾",
         "setting_up": "Setting up iOS 6", "setting_up_sub": "Builds the image, then writes it to the device. Everything on it is erased.",
         "starting": "Starting iOS 6", "starting_sub": "Put the device in DFU mode when asked; the computer sends the boot chain.",
@@ -1357,7 +1357,7 @@ class App(tk.Tk):
         self._bar_wrap = tk.Frame(head, bg=th["bg"])
         self._bar = ui.ProgressBar(self._bar_wrap, th, height=8)
         self._bar.pack(side="left", fill="x", expand=True, pady=8)
-        self._pct_lbl = tk.Label(self._bar_wrap, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], width=5, anchor="e")
+        self._pct_lbl = tk.Label(self._bar_wrap, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], width=26, anchor="e")
         self._pct_lbl.pack(side="right", padx=(8, 0))
         self._info = tk.Frame(main, bg=th["bg"])
         self._info.pack(fill="x", padx=28, pady=(14, 0))
@@ -1575,7 +1575,10 @@ class App(tk.Tk):
                 self._bar_wrap.pack(fill="x", pady=(10, 0))
             if st.pct is not None:
                 self._bar.set(st.pct, False)
-                self._pct_lbl.config(text=f"{int(round(st.pct))}%")
+                pct_txt = f"{int(round(st.pct))}%"
+                if st.pct_label:
+                    pct_txt = f"{st.pct_label} {pct_txt}"
+                self._pct_lbl.config(text=pct_txt)
             else:
                 self._bar.set(None, True)
                 self._pct_lbl.config(text="")
@@ -1716,48 +1719,48 @@ class App(tk.Tk):
         if card is None:
             return
         try:
-            w = self.winfo_width()
-            narrow = w < NARROW_W
-            elsewhere = st.screen != "device"
             need = st.running() and st.mode == "wait"
-            show = st.running() and (need or narrow or elsewhere)
-            if not show:
+            sig = (st.flow, st.active, st.mode, st.title)
+            if sig != getattr(self, "_card_sig", None):
+                self._card_sig = sig
+                self._card_hidden = False
+            if not need or getattr(self, "_card_hidden", False):
                 card.place_forget()
                 return
-            step = st.active_step()
-            eyebrow = (self.T("card_need") if need else self.T("card_now"))
-            if step is not None:
-                eyebrow += " · " + step["label"]
-            # rebuild inner layout
             for child in self._card_body.winfo_children():
                 child.pack_forget()
             self._card_icon.pack(side="left", anchor="n", pady=2)
             self._card_icon.delete("all")
-            if need:
-                self._card_icon.create_oval(2, 2, 16, 16, outline=th["accent"], width=2)
-                self._card_icon.create_line(9, 6, 9, 10, fill=th["accent"], width=2)
-                self._card_icon.create_line(9, 10, 12, 12, fill=th["accent"], width=2)
-            else:
-                self._card_icon.create_oval(2, 2, 16, 16, outline=th["sep"], width=2)
-                self._card_icon.create_arc(2, 2, 16, 16, start=90 - self._angle, extent=-110, style="arc", outline=th["accent"], width=2)
+            self._card_icon.create_oval(2, 2, 16, 16, outline=th["accent"], width=2)
+            self._card_icon.create_line(9, 6, 9, 10, fill=th["accent"], width=2)
+            self._card_icon.create_line(9, 10, 12, 12, fill=th["accent"], width=2)
             body = tk.Frame(self._card_body, bg=th["surface"])
             body.pack(side="left", fill="x", expand=True, padx=(10, 0))
-            tk.Label(body, text=eyebrow, font=th.font(11, "bold"), fg=th["accent_text"] if need else th["text2"],
+            tk.Label(body, text=self.T("card_need"), font=th.font(11, "bold"), fg=th["accent_text"],
                      bg=th["surface"], anchor="w", justify="left").pack(fill="x")
             tk.Label(body, text=st.title, font=th.font(13, "bold"), fg=th["text"], bg=th["surface"], anchor="w",
                      justify="left", wraplength=300).pack(fill="x", pady=(2, 0))
             tk.Label(body, text=st.sub, font=th.font(12), fg=th["text2"], bg=th["surface"], anchor="w",
                      justify="left", wraplength=300).pack(fill="x", pady=(2, 0))
-            if need:
-                row = tk.Frame(body, bg=th["surface"])
-                row.pack(fill="x", pady=(8, 0))
-                ui.RoundButton(row, th, self.T("card_open_guide"), self._open_dfu_hint, "primary", height=32).pack(side="left")
-            card.place(relx=1.0, rely=1.0, x=-20, y=-16, anchor="se")
+            row = tk.Frame(body, bg=th["surface"])
+            row.pack(fill="x", pady=(8, 0))
+            ui.RoundButton(row, th, self.T("card_open_guide"), self._open_dfu_hint, "primary", height=32).pack(side="left")
+            ui.RoundButton(row, th, self.T("card_hide"), self._hide_card, "quiet", height=32).pack(side="left", padx=(8, 0))
+            if getattr(self, "_logwrap", None) is not None and self._logwrap.winfo_ismapped():
+                card.place(relx=1.0, rely=0.0, x=-20, y=74, anchor="ne")
+            else:
+                card.place(relx=1.0, rely=1.0, x=-20, y=-16, anchor="se")
             card.lift()
         except tk.TclError:
             pass
 
-    # ------------------------------------------------------------ details log
+    def _hide_card(self):
+        self._card_hidden = True
+        try:
+            self._card.place_forget()
+        except Exception:
+            pass
+
     def _toggle_details(self):
         self.st.details_open = not self.st.details_open
         self._log_visible = self.st.details_open
@@ -2073,6 +2076,7 @@ class App(tk.Tk):
         if low.startswith("waiting for ssh") or "waiting for ios 6 ssh" in low:
             self._ssh_wait_t0 = time.time()
             self._ssh_hinted = False
+            self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
             self._sub_only("sub_wait_ssh")
             return
         if low == "ssh is up":
@@ -2093,16 +2097,20 @@ class App(tk.Tk):
         mm = re.match(r"^\[(\d)/(\d)\]\s*(.+)$", s)
         if mm:
             what = mm.group(3).split("(")[0].strip()
+            self._last_sending = what
+            self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
             self._sub_only("sub_sending", what=what)
             return
         mp = re.search(r"(\d+(?:\.\d+)?)\s*%\s*$", s)
         if mp and len(s) < 90:
             try:
-                v = float(mp.group(1))
+                v = min(99.0, float(mp.group(1)))
             except ValueError:
                 v = None
             if v is not None:
-                self._ui(lambda vv=v: self.st.set_status(pct=vv))
+                what = getattr(self, "_last_sending", "")
+                lbl = f"Đang gửi {what}" if what else ""
+                self._ui(lambda vv=v, ll=lbl: self.st.set_status(pct=vv, pct_label=ll))
             return
 
     def _stop(self):

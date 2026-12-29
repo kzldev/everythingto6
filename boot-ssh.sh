@@ -27,4 +27,6 @@ echo "[4/6] DeviceTree"; "$B/irecovery" -f DeviceTree.img4; "$B/irecovery" -c de
 echo "[5/6] Trustcache"; "$B/irecovery" -f Trustcache.img4; "$B/irecovery" -c firmware
 echo "[6/6] kernel"; "$B/irecovery" -f Kernelcache.img4; "$B/irecovery" -c bootx || true
 . "$P/tools/ssh.sh"; echo "waiting for SSH (replug the cable if nothing happens for a minute)"
-for i in $(seq 90); do R 'echo ok' 2>/dev/null | grep -q ok && { echo "SSH is up"; exit 0; }; sleep 2; done; echo "SSH did not come up"; exit 1
+DEADLINE=$(( $(date +%s) + 120 ))
+while [ "$(date +%s)" -lt "$DEADLINE" ]; do R 'echo ok' 2>/dev/null | grep -q ok && { echo "SSH is up"; exit 0; }; sleep 2; done
+echo "SSH did not come up"; exit 1

@@ -33,5 +33,6 @@ echo ">> Sent. Photograph the text on the phone's screen. To exit: hold Power+Ho
 if [ "$M" = stage3 ]; then
   . "$P/tools/ssh6.sh"
   echo ">> Waiting for iOS 6 SSH, then restarting SpringBoard to fix touch..."
-  for i in $(seq 45); do S 'killall SpringBoard' 2>/dev/null && { echo ">> SpringBoard restarted: touch works"; break; }; sleep 2; done
+  DEADLINE=$(( $(date +%s) + 120 ))
+  while [ "$(date +%s)" -lt "$DEADLINE" ]; do S 'killall SpringBoard' 2>/dev/null && { echo ">> SpringBoard restarted: touch works"; break; }; sleep 2; done
 fi
