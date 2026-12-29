@@ -134,6 +134,8 @@ STR = {
         "dfu_p2": "Giữ Power, đồng thời nhấn và giữ nút HOME", "dfu_p2h": "Giữ cả hai nút cùng lúc.",
         "dfu_p3": "Thả nút Power, vẫn giữ nút HOME", "dfu_p3h": "Tiếp tục giữ nút Home.",
         "dfu_release": "Thả nút Home", "dfu_checking": "Đang tìm máy…",
+        "dfu_plan": "Trình tự: 3 giây chuẩn bị → giữ Power + Home 10 giây → thả Power, giữ Home thêm 10 giây. Bấm Bắt đầu thì đồng hồ đếm ngược lớn hiện ngay giữa hộp thoại.",
+        "dfu_start_btn": "Bắt đầu đếm ngược",
         "dfu_fail": "Máy chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
         "dfu_step_1": "kiểm tra dung lượng + flash lượt 1", "dfu_step_2": "flash lượt 2", "dfu_step_3": "boot lần đầu", "dfu_step_boot": "boot iOS 6",
         "settings_sub": "Thư mục, công cụ và đường dẫn kit.", "language": "Ngôn ngữ",
@@ -265,6 +267,8 @@ STR = {
         "dfu_p2": "Keep holding Power and also press and hold HOME", "dfu_p2h": "Hold both buttons together.",
         "dfu_p3": "Let go of Power, keep holding HOME", "dfu_p3h": "Keep holding the Home button.",
         "dfu_release": "Release the Home button", "dfu_checking": "Checking for the device…",
+        "dfu_plan": "Sequence: 3 s get ready → hold Power + Home for 10 s → release Power, keep holding Home 10 more s. Press Start and a large countdown appears in the middle.",
+        "dfu_start_btn": "Start the countdown",
         "dfu_fail": "The device did not enter DFU mode. This is common on the first try: if you see the Apple logo, the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "dfu_step_1": "storage check + flash pass 1", "dfu_step_2": "flash pass 2", "dfu_step_3": "first boot", "dfu_step_boot": "boot iOS 6 from flash",
         "settings_sub": "Folders, tools and the kit path.", "language": "Language",
@@ -489,6 +493,9 @@ class DfuWizard(Sheet):
         self.status_lbl = tk.Label(self.body, text=T("dfu_live_none"), font=app.theme.font(12, "bold"),
                                    fg=app.theme["text2"], bg=app.theme["surface"], anchor="w")
         self.status_lbl.pack(fill="x", pady=(6, 0))
+        self.plan_lbl = tk.Label(self.body, text=T("dfu_plan"), font=app.theme.font(12), fg=app.theme["text2"],
+                                 bg=app.theme["surface"], anchor="w", justify="left", wraplength=440)
+        self.plan_lbl.pack(fill="x", pady=(6, 0))
         self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.dyn = tk.Frame(self.body, bg=app.theme["surface"])
         self.dyn.pack(fill="x", pady=(14, 0))
@@ -505,7 +512,7 @@ class DfuWizard(Sheet):
         row = tk.Frame(self.dyn, bg=th["surface"])
         row.pack(fill="x")
         if not self.running:
-            ui.RoundButton(row, th, T("start"), self.start, "primary").pack(side="right")
+            ui.RoundButton(row, th, T("dfu_start_btn"), self.start, "primary").pack(side="right")
             ui.RoundButton(row, th, T("cancel"), lambda: self.done("cancel"), "quiet").pack(side="right", padx=(0, 8))
         else:
             ui.RoundButton(row, th, T("start_over"), lambda: self._again(), "secondary").pack(side="left")
