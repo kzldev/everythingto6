@@ -160,6 +160,8 @@ STR = {
         "sub_ssh_fail": "Không lên SSH", "sub_pwn_ok": "Đã pwn xong, chuẩn bị gửi iBSS…",
         "sub_sending": "Đang gửi {what} lên máy…",
         "sub_ssh_replug": "Chưa thấy SSH sau 60 giây — rút cáp USB cắm lại (nên cắm thẳng vào máy tính), rồi đợi thêm ít phút.",
+        "st_pwn_fail": "Máy chưa vào DFU đúng hoặc cáp chập chờn",
+        "st_pwn_fail_sub": "Bước pwn (checkm8) không chạy được sau 3 lần. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
         "st_ssh_fail": "Máy không lên SSH sau khi flash",
         "st_ssh_fail_sub": "Đã gửi ramdisk nhưng chưa vào được SSH. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
         "st_err_hdr": "Có lỗi xảy ra", "st_err_hdr_sub": "Xem hộp thoại để biết chi tiết và cách xử lý.",
@@ -301,6 +303,8 @@ STR = {
         "sub_ssh_fail": "SSH did not come up", "sub_pwn_ok": "pwn done, sending iBSS…",
         "sub_sending": "Sending {what} to the device…",
         "sub_ssh_replug": "No SSH after 60 seconds — unplug and replug the USB cable (straight into the Mac), then wait a little longer.",
+        "st_pwn_fail": "The device did not enter DFU properly or the cable is flaky",
+        "st_pwn_fail_sub": "The pwn step (checkm8) failed after 3 tries. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
         "st_ssh_fail": "The device did not come up on SSH after the flash",
         "st_ssh_fail_sub": "The ramdisk was sent but SSH never answered. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
         "st_err_hdr": "Something went wrong", "st_err_hdr_sub": "See the dialog for the details and how to fix it.",
@@ -828,6 +832,7 @@ class App(tk.Tk):
         self._ssh_wait_t0 = None
         self._ssh_hinted = False
         self._last_ssh_failed = False
+        self._last_failure_kind = None
         self.dev = DEVICES[0]
         self.st.device_key = None
         self.st.subscribe(self._render)
@@ -1984,6 +1989,7 @@ class App(tk.Tk):
             return
         low = s.lower()
         if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
+            self._last_failure_kind = "pwn"
             self._status("st_dfu_fail", "st_dfu_fail_sub")
             return
         if "waiting for the phone in dfu" in low:
@@ -2007,6 +2013,7 @@ class App(tk.Tk):
         if "ssh did not come up" in low:
             self._ssh_wait_t0 = None
             self._last_ssh_failed = True
+            self._last_failure_kind = "ssh"
             self._sub_only("sub_ssh_fail")
             return
         mm = re.match(r"^\[(\d)/(\d)\]\s*(.+)$", s)
@@ -2183,6 +2190,13 @@ class App(tk.Tk):
     # ---- 5s Set up: prepare → build → save activation → DFU1 (check + flash1) → DFU2 (flash2) → DFU3 (boot) → restore activation
     SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
 
+    def _dfu_fail_keys(self):
+        if self._last_failure_kind == "ssh":
+            return "st_ssh_fail", "st_ssh_fail_sub"
+        if self._last_failure_kind == "pwn":
+            return "st_pwn_fail", "st_pwn_fail_sub"
+        return "st_fail", "st_fail_sub"
+
     def _setup_flow(self, confirm=True, resume_from=None):
         if self.st.running():
             return
@@ -2284,6 +2298,7 @@ class App(tk.Tk):
                 return
             enter("dfu1", "st_check_storage", "st_check_storage_sub", stop=None)
             self._last_ssh_failed = False
+            self._last_failure_kind = None
             self._touch_status()
             rc = self._spawn(["./boot-ssh.sh", "install"])
             if rc == 0:
@@ -2294,10 +2309,8 @@ class App(tk.Tk):
                 self._ui(lambda: st.set_status(self.T("st_write1"), "", None, None, mode="run", stop=None))
                 rc = self._spawn(["./flash-ios6.sh"])
             if rc != 0:
-                if self._last_ssh_failed:
-                    fail("dfu1", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu1")
-                else:
-                    fail("dfu1", "st_fail", "st_fail_sub", resume_key="dfu1")
+                tk_, sk_ = self._dfu_fail_keys()
+                fail("dfu1", tk_, sk_, resume_key="dfu1")
                 return
             self._ui(lambda: st.mark("dfu1", "done"))
 
@@ -2309,15 +2322,14 @@ class App(tk.Tk):
                 return
             enter("dfu2", "st_write2", None, stop=None)
             self._last_ssh_failed = False
+            self._last_failure_kind = None
             self._touch_status()
             rc = self._spawn(["./boot-ssh.sh", "install"])
             if rc == 0:
                 rc = self._spawn(["./flash-ios6.sh"])
             if rc != 0:
-                if self._last_ssh_failed:
-                    fail("dfu2", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu2")
-                else:
-                    fail("dfu2", "st_fail", "st_fail_sub", resume_key="dfu2")
+                tk_, sk_ = self._dfu_fail_keys()
+                fail("dfu2", tk_, sk_, resume_key="dfu2")
                 return
             self._ui(lambda: st.mark("dfu2", "done"))
 
@@ -2329,13 +2341,12 @@ class App(tk.Tk):
                 return
             enter("dfu3", "st_boot", "st_boot_sub", stop=self.T("stop_boot"))
             self._last_ssh_failed = False
+            self._last_failure_kind = None
             self._touch_status()
             rc = self._spawn(["./boot-ios6.sh", "full"])
             if rc != 0:
-                if self._last_ssh_failed:
-                    fail("dfu3", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu3")
-                else:
-                    fail("dfu3", "st_fail", "st_fail_sub", resume_key="dfu3")
+                tk_, sk_ = self._dfu_fail_keys()
+                fail("dfu3", tk_, sk_, resume_key="dfu3")
                 return
             self._ui(lambda: st.mark("dfu3", "done"))
 
