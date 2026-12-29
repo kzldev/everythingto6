@@ -130,11 +130,13 @@ STR = {
         "dfu_intro": "1. Cắm {device} vào máy tính bằng cáp USB.\n2. Tắt hẳn máy.\n3. Tìm nút Power và nút HOME tròn.\n\nBấm Bắt đầu rồi làm theo đếm ngược.",
         "power_top": "nút Power (cạnh trên)", "power_side": "nút Power (cạnh phải)",
         "start": "Bắt đầu", "start_over": "Làm lại", "try_again": "Thử lại",
-        "dfu_p1": "Chuẩn bị nào", "dfu_p1h": "Cầm máy sẵn, 3 giây nữa bắt đầu giữ nút.",
-        "dfu_p2": "Giữ Power, đồng thời nhấn và giữ nút HOME", "dfu_p2h": "Giữ cả hai nút cùng lúc.",
-        "dfu_p3": "Thả nút Power, vẫn giữ nút HOME", "dfu_p3h": "Tiếp tục giữ nút Home.",
+        "dfu_p0": "Chuẩn bị", "dfu_p0h": "Cầm máy sẵn trên tay. Sắp tới giữ nút Power.",
+        "dfu_p1": "Giữ nút Power", "dfu_p1h": "Nhấn và giữ nút Power ngay bây giờ.",
+        "dfu_p2": "Giữ Power + Home", "dfu_p2h": "Vẫn giữ Power, đồng thời nhấn giữ nút HOME.",
+        "dfu_p3": "Thả Power, vẫn giữ Home", "dfu_p3h": "Thả nút Power ra, tay vẫn giữ nút HOME.",
+        "dfu_step_of": "Bước {i}/{n}", "dfu_looking": "Đang tìm máy trong DFU…", "dfu_live_dfu_ok": "Đã thấy máy ở chế độ DFU ✓",
         "dfu_release": "Thả nút Home", "dfu_checking": "Đang tìm máy…",
-        "dfu_plan": "Trình tự: 3 giây chuẩn bị → giữ Power + Home 10 giây → thả Power, giữ Home thêm 10 giây. Bấm Bắt đầu thì đồng hồ đếm ngược lớn hiện ngay giữa hộp thoại.",
+        "dfu_plan": "Trình tự 4 bước: chuẩn bị 3 giây → giữ Power 3 giây → giữ Power + Home 10 giây → thả Power, giữ Home 10 giây. Số giây còn lại hiện to giữa vòng tròn.",
         "dfu_start_btn": "Bắt đầu đếm ngược",
         "dfu_fail": "Máy chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
         "dfu_step_1": "kiểm tra dung lượng + flash lượt 1", "dfu_step_2": "flash lượt 2", "dfu_step_3": "boot lần đầu", "dfu_step_boot": "boot iOS 6",
@@ -154,6 +156,12 @@ STR = {
         "gate_wait": "Còn {n} mục cần cài trước khi tiếp tục", "install": "Cài", "installing": "Đang cài…", "retry": "Thử lại",
         "gate_ok": "Đã có", "gate_missing": "Còn thiếu", "gate_install_fail": "Cài chưa được: {msg}", "other_device": "Chọn máy khác",
         "details_show_gate": "Chi tiết kỹ thuật", "details_hide_gate": "Ẩn chi tiết kỹ thuật",
+        "elapsed": "đã chạy {t}", "sub_wait_ssh": "Đang chờ SSH trên máy…", "sub_ssh_ok": "Đã có SSH — đang kiểm tra dung lượng…",
+        "sub_ssh_fail": "Không lên SSH", "sub_pwn_ok": "Đã pwn xong, chuẩn bị gửi iBSS…",
+        "sub_sending": "Đang gửi {what} lên máy…",
+        "sub_ssh_replug": "Chưa thấy SSH sau 60 giây — rút cáp USB cắm lại (nên cắm thẳng vào máy tính), rồi đợi thêm ít phút.",
+        "st_ssh_fail": "Máy không lên SSH sau khi flash",
+        "st_ssh_fail_sub": "Đã gửi ramdisk nhưng chưa vào được SSH. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
         "st_err_hdr": "Có lỗi xảy ra", "st_err_hdr_sub": "Xem hộp thoại để biết chi tiết và cách xử lý.",
         "bypass_skip": "Đã bỏ qua vì máy bypass", "bypass_title": "Chưa lưu được kích hoạt",
         "bypass_text": "Không lưu được dữ liệu kích hoạt của {device}. Chỉ chọn bỏ qua khi {device} đã được bypass sẵn và không cần dữ liệu kích hoạt này. Nếu chưa chắc, hãy quay lại thử lưu lần nữa.",
@@ -263,11 +271,13 @@ STR = {
         "dfu_intro": "1. Connect the {device} to this computer with a USB cable.\n2. Turn the device completely off.\n3. Find the {power} and the round HOME button.\n\nPress Start, then follow the countdown.",
         "power_top": "Power button (top)", "power_side": "Power button (right side)",
         "start": "Start", "start_over": "Start over", "try_again": "Try again",
-        "dfu_p1": "Get ready", "dfu_p1h": "Have the phone in your hand; the button countdown starts next.",
-        "dfu_p2": "Keep holding Power and also press and hold HOME", "dfu_p2h": "Hold both buttons together.",
-        "dfu_p3": "Let go of Power, keep holding HOME", "dfu_p3h": "Keep holding the Home button.",
+        "dfu_p0": "Get ready", "dfu_p0h": "Hold the phone ready in your hand. The Power button is next.",
+        "dfu_p1": "Hold Power", "dfu_p1h": "Press and hold Power now.",
+        "dfu_p2": "Hold Power + Home", "dfu_p2h": "Keep holding Power and press and hold HOME too.",
+        "dfu_p3": "Release Power, keep holding Home", "dfu_p3h": "Let go of Power; the finger stays on HOME.",
+        "dfu_step_of": "Step {i}/{n}", "dfu_looking": "Looking for the device in DFU…", "dfu_live_dfu_ok": "Device seen in DFU mode ✓",
         "dfu_release": "Release the Home button", "dfu_checking": "Checking for the device…",
-        "dfu_plan": "Sequence: 3 s get ready → hold Power + Home for 10 s → release Power, keep holding Home 10 more s. Press Start and a large countdown appears in the middle.",
+        "dfu_plan": "Four steps: get ready 3 s → hold Power 3 s → hold Power + Home 10 s → release Power, keep holding Home 10 s. The seconds left show big inside the ring.",
         "dfu_start_btn": "Start the countdown",
         "dfu_fail": "The device did not enter DFU mode. This is common on the first try: if you see the Apple logo, the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "dfu_step_1": "storage check + flash pass 1", "dfu_step_2": "flash pass 2", "dfu_step_3": "first boot", "dfu_step_boot": "boot iOS 6 from flash",
@@ -287,6 +297,12 @@ STR = {
         "gate_wait": "{n} items still need installing", "install": "Install", "installing": "Installing…", "retry": "Try again",
         "gate_ok": "Ready", "gate_missing": "Missing", "gate_install_fail": "Install failed: {msg}", "other_device": "Choose another device",
         "details_show_gate": "Technical details", "details_hide_gate": "Hide technical details",
+        "elapsed": "running {t}", "sub_wait_ssh": "Waiting for SSH on the device…", "sub_ssh_ok": "SSH is up — checking storage…",
+        "sub_ssh_fail": "SSH did not come up", "sub_pwn_ok": "pwn done, sending iBSS…",
+        "sub_sending": "Sending {what} to the device…",
+        "sub_ssh_replug": "No SSH after 60 seconds — unplug and replug the USB cable (straight into the Mac), then wait a little longer.",
+        "st_ssh_fail": "The device did not come up on SSH after the flash",
+        "st_ssh_fail_sub": "The ramdisk was sent but SSH never answered. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
         "st_err_hdr": "Something went wrong", "st_err_hdr_sub": "See the dialog for the details and how to fix it.",
         "bypass_skip": "Skipped because the device is bypassed", "bypass_title": "Activation could not be saved",
         "bypass_text": "The activation data of {device} could not be saved. Only skip this when {device} is already bypassed and does not need that activation data. If unsure, go back and try saving again.",
@@ -396,6 +412,35 @@ def close_finder_windows():
         pass
 
 
+# Same idea as the FinderPause guard in sqmrak/rust-ios-kit (docs/architecture.md): while a phone sits
+# in DFU/Recovery, SIGSTOP the macOS device discovery agents so Finder cannot grab it mid-restore,
+# and SIGCONT them again once the device is back in a normal mode or the app closes.
+FINDER_AGENTS = ("AMPDevicesAgent", "AMPDeviceDiscoveryAgent", "MobileDeviceUpdater")
+_finder_paused = False
+
+
+def pause_finder_discovery():
+    global _finder_paused
+    if sys.platform != "darwin" or _finder_paused:
+        return
+    _finder_paused = True
+    try:
+        subprocess.run(["killall", "-STOP", *FINDER_AGENTS], capture_output=True, timeout=5)
+    except Exception:
+        pass
+
+
+def resume_finder_discovery():
+    global _finder_paused
+    if sys.platform != "darwin" or not _finder_paused:
+        return
+    _finder_paused = False
+    try:
+        subprocess.run(["killall", "-CONT", *FINDER_AGENTS], capture_output=True, timeout=5)
+    except Exception:
+        pass
+
+
 def device_mode():
     try:
         out = subprocess.run([IRECOVERY, "-q"], capture_output=True, text=True, timeout=5).stdout
@@ -484,26 +529,45 @@ class DfuWizard(Sheet):
     def __init__(self, app, part, purpose):
         T = app.T
         self.part, self.purpose = part, purpose
-        super().__init__(app, T("dfu_title", device=app.dev["name"]), 500)
+        super().__init__(app, T("dfu_title", device=app.dev["name"]), 520)
         self.power = T("power_" + app.dev["power"])
         self.text(T("dfu_intro", device=app.dev["name"], power=self.power))
         self.part_lbl = tk.Label(self.body, text=T("dfu_part", n=part, purpose=purpose), font=app.theme.font(13, "bold"),
                                  fg=app.theme["accent_text"], bg=app.theme["surface"], anchor="w")
-        self.part_lbl.pack(fill="x", pady=(12, 0))
+        self.part_lbl.pack(fill="x", pady=(10, 0))
         self.status_lbl = tk.Label(self.body, text=T("dfu_live_none"), font=app.theme.font(12, "bold"),
                                    fg=app.theme["text2"], bg=app.theme["surface"], anchor="w")
         self.status_lbl.pack(fill="x", pady=(6, 0))
         self.plan_lbl = tk.Label(self.body, text=T("dfu_plan"), font=app.theme.font(12), fg=app.theme["text2"],
-                                 bg=app.theme["surface"], anchor="w", justify="left", wraplength=440)
+                                 bg=app.theme["surface"], anchor="w", justify="left", wraplength=460)
         self.plan_lbl.pack(fill="x", pady=(6, 0))
-        self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
+        self.PHASES = [(3, T("dfu_p0"), T("dfu_p0h")), (3, T("dfu_p1"), T("dfu_p1h")),
+                       (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.dyn = tk.Frame(self.body, bg=app.theme["surface"])
-        self.dyn.pack(fill="x", pady=(14, 0))
+        self.dyn.pack(fill="x", pady=(12, 0))
         self.phase = self.hint = self.cv = None
         self.alive = True
         self.found = False
         self.running = False
+        self._watch_last = "?"
+        self._phase_t0 = 0.0
+        self._chk_t0 = 0.0
+        self.i = 0
         self.row_buttons()
+        self._fit_size()
+        pause_finder_discovery()
+        threading.Thread(target=self._watch, daemon=True).start()
+
+    def _fit_size(self):
+        try:
+            self.update_idletasks()
+            w = max(self.winfo_reqwidth(), self.width)
+            h = self.winfo_reqheight()
+            x = self.app.winfo_rootx() + max(0, (self.app.winfo_width() - w) // 2)
+            y = self.app.winfo_rooty() + max(0, (self.app.winfo_height() - h) // 2)
+            self.geometry(f"{w}x{h}+{x}+{y}")
+        except tk.TclError:
+            pass
 
     def row_buttons(self):
         T, th = self.app.T, self.app.theme
@@ -520,25 +584,34 @@ class DfuWizard(Sheet):
 
     def start(self):
         th = self.app.theme
+        if self.running:
+            return
         for w in self.dyn.winfo_children():
             w.destroy()
-        self.phase = tk.Label(self.dyn, text="", font=th.font(17, "bold"), bg=th["surface"], fg=th["text"],
-                              wraplength=440, justify="center")
-        self.phase.pack(pady=(4, 0))
+        self.phase = tk.Label(self.dyn, text="", font=th.font(16, "bold"), bg=th["surface"], fg=th["text"],
+                              wraplength=460, justify="center")
+        self.phase.pack(pady=(2, 0))
         self.cv = tk.Canvas(self.dyn, width=180, height=180, bg=th["surface"], highlightthickness=0)
-        self.cv.pack(pady=8)
-        self.hint = tk.Label(self.dyn, text="", font=th.font(13), bg=th["surface"], fg=th["text2"], wraplength=440, justify="center")
+        self.cv.pack(pady=6)
+        self.hint = tk.Label(self.dyn, text="", font=th.font(13), bg=th["surface"], fg=th["text2"], wraplength=460, justify="center")
         self.hint.pack()
         row = tk.Frame(self.dyn, bg=th["surface"])
-        row.pack(pady=(14, 0))
+        row.pack(pady=(12, 0))
         ui.RoundButton(row, th, self.app.T("start_over"), self._again, "secondary").pack(side="left", padx=(0, 8))
         ui.RoundButton(row, th, self.app.T("cancel"), self._cancel, "quiet").pack(side="left")
         self.running = True
-        self.i, self.left = 0, self.PHASES[0][0]
-        close_finder_windows()
-        self._set_status("none")
-        threading.Thread(target=self._watch, daemon=True).start()
+        self.i = 0
+        self._phase_t0 = time.time()
+        self._set_phase()
+        self._fit_size()
         self._tick()
+
+    def _set_phase(self):
+        total, title, hint = self.PHASES[self.i]
+        T = self.app.T
+        self.phase.config(text=f"{T('dfu_step_of', i=self.i + 1, n=len(self.PHASES))} · {title}")
+        self.hint.config(text=hint)
+        self._draw(1.0, str(total))
 
     def _again(self):
         self.alive = False
@@ -555,7 +628,7 @@ class DfuWizard(Sheet):
             return
         try:
             if mode == "dfu":
-                self.status_lbl.config(text=T("dfu_live_dfu"), fg=th["ok"])
+                self.status_lbl.config(text=T("dfu_live_dfu_ok"), fg=th["ok"])
             elif mode == "recovery":
                 self.status_lbl.config(text=T("dfu_live_recovery"), fg=th["warn"])
             else:
@@ -564,80 +637,97 @@ class DfuWizard(Sheet):
             pass
 
     def _watch(self):
-        last = None
         while self.alive and not self.found:
-            mode = device_mode()
-            if mode != last:
-                last = mode
-                if mode == "dfu":
-                    for _ in range(5):
-                        close_finder_windows()
-                        time.sleep(0.5)
-                    self.app.bring_to_front()
-                    try:
-                        self.after(0, lambda: self._set_status("dfu"))
-                    except Exception:
-                        pass
-                    self.found = True
-                    return
+            try:
+                mode = device_mode()
+            except Exception:
+                mode = None
+            if mode != self._watch_last:
+                self._watch_last = mode
                 try:
-                    self.after(0, lambda m=mode or "none": self._set_status(m))
+                    self.after(0, lambda m=mode: self._set_status(m))
                 except Exception:
                     pass
-            time.sleep(0.7)
+                if mode == "dfu":
+                    pause_finder_discovery()
+                    close_finder_windows()
+                    self.app.bring_to_front()
+                    self.found = True
+                    try:
+                        self.after(0, self._found_dfu)
+                    except Exception:
+                        pass
+                    return
+            time.sleep(0.5)
+
+    def _found_dfu(self):
+        if not self.alive:
+            return
+        self._set_status("dfu")
+        self.after(900, self._finish_ok)
+
+    def _finish_ok(self):
+        if self.alive:
+            self.alive = False
+            self.done("ok")
 
     def _draw(self, frac, label):
         c, th = self.cv, self.app.theme
         c.delete("all")
         c.create_oval(10, 10, 170, 170, outline=th["sep"], width=10)
-        c.create_arc(10, 10, 170, 170, start=90, extent=-359.9 * frac, style="arc", outline=th["accent"], width=10)
+        if frac > 0:
+            c.create_arc(10, 10, 170, 170, start=90, extent=-359.9 * min(1.0, frac), style="arc", outline=th["accent"], width=10)
         c.create_text(90, 90, text=label, font=th.font(44, "bold"), fill=th["text"])
 
     def _tick(self):
-        if not self.alive:
-            return
-        if self.found:
-            self.alive = False
-            self.done("ok")
+        if not self.alive or self.found or not self.running:
             return
         total, title, hint = self.PHASES[self.i]
-        self.phase.config(text=f"{self.i + 1}.  {title}")
-        self.hint.config(text=hint)
-        self._draw(1 - self.left / total, str(self.left))
-        if self.left > 0:
-            self.left -= 1
-            self.after(1000, self._tick)
+        left = max(0, total - int(time.time() - self._phase_t0))
+        self._draw(left / float(total) if total else 0, str(left))
+        if left <= 0:
+            if self.i + 1 < len(self.PHASES):
+                self.i += 1
+                self._phase_t0 = time.time()
+                self._set_phase()
+                self.after(60, self._tick)
+                return
+            self._start_check()
             return
-        if self.i + 1 < len(self.PHASES):
-            self.i += 1
-            self.left = self.PHASES[self.i][0]
-            self.after(0, self._tick)
-            return
-        T = self.app.T
-        self.phase.config(text=T("dfu_release"))
-        self.hint.config(text=T("dfu_checking"))
-        self._draw(1, "✓")
-        self.after(500, lambda: self._check(0))
+        self.after(100, self._tick)
 
-    def _check(self, n):
-        if not self.alive:
+    def _start_check(self):
+        T = self.app.T
+        self.phase.config(text=T("dfu_looking"))
+        self.hint.config(text=T("dfu_checking"))
+        self._chk_t0 = time.time()
+        self._tick_check()
+
+    def _tick_check(self):
+        if not self.alive or self.found:
             return
-        if self.found:
-            self.alive = False
-            self.done("ok")
-        elif n < 10:
-            self.after(1000, lambda: self._check(n + 1))
-        else:
-            self.alive = False
-            th = self.app.theme
-            for w in self.dyn.winfo_children():
-                w.destroy()
-            tk.Label(self.dyn, text=self.app.T("dfu_fail"), font=th.font(13), bg=th["surface"], fg=th["text2"],
-                     wraplength=440, justify="left").pack(pady=10, anchor="w")
-            row = tk.Frame(self.dyn, bg=th["surface"])
-            row.pack(fill="x")
-            ui.RoundButton(row, th, self.app.T("try_again"), lambda: self.done("again"), "primary").pack(side="right")
-            ui.RoundButton(row, th, self.app.T("cancel"), lambda: self.done("cancel"), "quiet").pack(side="right", padx=(0, 8))
+        left = max(0, 10 - int(time.time() - self._chk_t0))
+        self._draw(left / 10.0, str(left))
+        if left <= 0:
+            self._show_fail()
+            return
+        self.after(200, self._tick_check)
+
+    def _show_fail(self):
+        th = self.app.theme
+        for w in self.dyn.winfo_children():
+            w.destroy()
+        tk.Label(self.dyn, text=self.app.T("dfu_fail"), font=th.font(13), bg=th["surface"], fg=th["text2"],
+                 wraplength=460, justify="left").pack(pady=10, anchor="w")
+        row = tk.Frame(self.dyn, bg=th["surface"])
+        row.pack(fill="x")
+        ui.RoundButton(row, th, self.app.T("try_again"), lambda: self.done("again"), "primary").pack(side="right")
+        ui.RoundButton(row, th, self.app.T("cancel"), lambda: self.done("cancel"), "quiet").pack(side="right", padx=(0, 8))
+        self._fit_size()
+
+    def done(self, v):
+        self.alive = False
+        super().done(v)
 
 
 class RestoreDialog(Sheet):
@@ -730,6 +820,14 @@ class App(tk.Tk):
         self._dfu_hint_open = False
         self._log_visible = False
         self._details_cache = []
+        self._frame = 0
+        self._step_t0 = None
+        self._last_active = -1
+        self._sub_base = ""
+        self._bypass = False
+        self._ssh_wait_t0 = None
+        self._ssh_hinted = False
+        self._last_ssh_failed = False
         self.dev = DEVICES[0]
         self.st.device_key = None
         self.st.subscribe(self._render)
@@ -812,23 +910,39 @@ class App(tk.Tk):
                 mode = device_mode()
             except Exception:
                 mode = None
-            if mode is not None:
+            if mode in ("dfu", "recovery"):
+                pause_finder_discovery()
                 close_finder_windows()
-            if mode in ("dfu", "recovery") and self._dev_last_mode is None:
-                self.bring_to_front()
+                if self._dev_last_mode is None:
+                    self.bring_to_front()
+            elif _finder_paused and self._dev_last_mode in ("dfu", "recovery"):
+                resume_finder_discovery()
             self._dev_last_mode = mode
-            time.sleep(1.0)
+            time.sleep(0.8)
 
     # ------------------------------------------------------------ appearance poll
     def _poll_appearance(self):
-        try:
-            if self.theme.refresh():
-                self._built_key = None
-                self._build_shell()
-                self._render()
-            self.after(1500, self._poll_appearance)
-        except tk.TclError:
-            pass
+        def work():
+            try:
+                new_dark = ui.DARK_FLAG if ui.DARK_FLAG is not None else ui.system_dark()
+                new_motion = ui.reduce_motion() and os.environ.get("IOS6_MANAGER_MOTION") != "1"
+            except Exception:
+                new_dark, new_motion = self.theme.dark, self.theme.motion
+
+            def apply():
+                try:
+                    if new_dark != self.theme.dark or new_motion != self.theme.motion:
+                        self.theme.dark = new_dark
+                        self.theme.colors = dict(ui.DARK if new_dark else ui.LIGHT)
+                        self.theme.motion = new_motion
+                        self._built_key = None
+                        self._build_shell()
+                        self._render()
+                    self.after(1500, self._poll_appearance)
+                except tk.TclError:
+                    pass
+            self._ui(apply)
+        threading.Thread(target=work, daemon=True).start()
 
     def _on_configure(self, e):
         if e.widget is self:
@@ -1364,8 +1478,20 @@ class App(tk.Tk):
                                   fg=th["ok"] if ready else th["warn"])
         if st.flow is not None and st.title:
             self._title_lbl.config(text=st.title)
-            self._sub_lbl.config(text=st.sub)
+            if st.active != self._last_active:
+                self._last_active = st.active
+                self._step_t0 = time.time() if st.running() else None
+            self._sub_base = st.sub
+            txt = st.sub
+            if st.running() and self._step_t0 is not None:
+                el = int(time.time() - self._step_t0)
+                el_txt = f"{el // 60:02d}:{el % 60:02d}"
+                txt = (txt + "  ·  " + self.T("elapsed", t=el_txt)) if txt else self.T("elapsed", t=el_txt)
+            self._sub_lbl.config(text=txt)
         else:
+            self._last_active = -1
+            self._step_t0 = None
+            self._sub_base = ""
             ios_ver = "6.1.4"
             self._title_lbl.config(text=self.T("home_title_dev", ios=ios_ver, device=self.dev["name"]) if self.dev["source"] != "lik" else self.T("legacy_title"))
             self._sub_lbl.config(text=self.T("home_sub_ready") if st.ready else self.T("home_sub_first"))
@@ -1503,7 +1629,10 @@ class App(tk.Tk):
             f.configure(highlightbackground=border)
             lb.configure(text=step["label"], fg=fg)
             self._cell_icon(cv, s)
-            sub.configure(text=self.T("cell_" + s), fg=th["danger"] if s == "err" else th["text2"])
+            sub_txt = self.T("cell_" + s)
+            if s == "run" and self.st.pct is not None:
+                sub_txt = f"{sub_txt} · {int(round(self.st.pct))}%"
+            sub.configure(text=sub_txt, fg=th["danger"] if s == "err" else th["text2"])
 
     # ------------------------------------------------------------ card (reminder overlay)
     def _update_card(self):
@@ -1742,23 +1871,48 @@ class App(tk.Tk):
                 self._stalled = True
                 if st.screen == "device" and st.running():
                     st.set_status(sub=self.T("st_stall"))
+            if (self._ssh_wait_t0 is not None and not self._ssh_hinted
+                    and time.time() - self._ssh_wait_t0 > 60 and st.screen == "device"):
+                self._ssh_hinted = True
+                st.set_status(sub=self.T("sub_ssh_replug"))
             self.after(40, self._pump)
         except tk.TclError:
             pass
 
     def _tick(self):
         try:
+            self._frame += 1
             if not self.theme.motion:
-                self._angle = (self._angle + 30) % 360
+                self._angle = (self._angle + 8) % 360
             if self.st.screen == "device" and self._grid_mode == "cells":
                 for cw in self._cells:
                     if cw["step"]["status"] == "run":
                         self._cell_icon(cw["icon"], "run")
-            if self._card is not None and self._card.winfo_ismapped():
-                self._update_card()
-            self.after(90, self._tick)
+            if self._frame % 30 == 0:
+                if self._card is not None and self._card.winfo_ismapped():
+                    self._update_card()
+                self._refresh_elapsed()
+            self.after(33, self._tick)
         except tk.TclError:
             pass
+
+    def _refresh_elapsed(self):
+        st = self.st
+        if not hasattr(self, "_sub_lbl") or st.screen != "device":
+            return
+        if st.running() and self._step_t0 is not None:
+            el = int(time.time() - self._step_t0)
+            el_txt = f"{el // 60:02d}:{el % 60:02d}"
+            txt = (self._sub_base + "  ·  " + self.T("elapsed", t=el_txt)) if self._sub_base else self.T("elapsed", t=el_txt)
+            try:
+                self._sub_lbl.config(text=txt)
+            except tk.TclError:
+                pass
+        elif self._sub_lbl.cget("text") != self._sub_base:
+            try:
+                self._sub_lbl.config(text=self._sub_base)
+            except tk.TclError:
+                pass
 
     # ==================================================================== spawn / status
     def _spawn(self, cmd, env=None, on_line=None):
@@ -1771,16 +1925,33 @@ class App(tk.Tk):
         p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
                              env=e, start_new_session=True)
         self.proc = p
-        for line in p.stdout:
-            text = line.rstrip()
+        buf = ""
+
+        def handle(text):
             self._status_from_line(text)
             if on_line is not None:
-                text = on_line(text)
-                if text is None:
-                    continue
+                out = on_line(text)
+                if out is None:
+                    return
+                text = out
             self._log(text)
-        rc = p.wait()
-        self.proc = None
+
+        try:
+            while True:
+                ch = p.stdout.read(1)
+                if not ch:
+                    break
+                if ch in "\r\n":
+                    if buf:
+                        handle(buf)
+                        buf = ""
+                else:
+                    buf += ch
+            if buf:
+                handle(buf)
+        finally:
+            rc = p.wait()
+            self.proc = None
         return rc
 
     def _touch_status(self):
@@ -1803,8 +1974,14 @@ class App(tk.Tk):
         if key in ("st_write1", "st_write2", "st_boot", "st_done"):
             pass
 
+    def _sub_only(self, key, **kw):
+        txt = self.T(key, **kw)
+        self._ui(lambda: self.st.set_status(sub=txt))
+
     def _status_from_line(self, line):
         s = line.strip()
+        if not s:
+            return
         low = s.lower()
         if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
             self._status("st_dfu_fail", "st_dfu_fail_sub")
@@ -1814,6 +1991,37 @@ class App(tk.Tk):
             return
         if "kex_exchange_identification" in low or "connection reset by peer" in low or "connection refused" in low:
             self._status("st_usb", "st_usb_sub")
+            return
+        if "now you can boot untrusted images" in low:
+            self._sub_only("sub_pwn_ok")
+            return
+        if low.startswith("waiting for ssh") or "waiting for ios 6 ssh" in low:
+            self._ssh_wait_t0 = time.time()
+            self._ssh_hinted = False
+            self._sub_only("sub_wait_ssh")
+            return
+        if low == "ssh is up":
+            self._ssh_wait_t0 = None
+            self._sub_only("sub_ssh_ok")
+            return
+        if "ssh did not come up" in low:
+            self._ssh_wait_t0 = None
+            self._last_ssh_failed = True
+            self._sub_only("sub_ssh_fail")
+            return
+        mm = re.match(r"^\[(\d)/(\d)\]\s*(.+)$", s)
+        if mm:
+            what = mm.group(3).split("(")[0].strip()
+            self._sub_only("sub_sending", what=what)
+            return
+        mp = re.search(r"(\d+(?:\.\d+)?)\s*%\s*$", s)
+        if mp and len(s) < 90:
+            try:
+                v = float(mp.group(1))
+            except ValueError:
+                v = None
+            if v is not None:
+                self._ui(lambda vv=v: self.st.set_status(pct=vv))
             return
 
     def _stop(self):
@@ -1829,6 +2037,7 @@ class App(tk.Tk):
 
     def _close(self):
         self._stop()
+        resume_finder_discovery()
         self.destroy()
 
     # ==================================================================== DFU helpers
@@ -1972,7 +2181,9 @@ class App(tk.Tk):
         threading.Thread(target=work, daemon=True).start()
 
     # ---- 5s Set up: prepare → build → save activation → DFU1 (check + flash1) → DFU2 (flash2) → DFU3 (boot) → restore activation
-    def _setup_flow(self, confirm=True):
+    SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
+
+    def _setup_flow(self, confirm=True, resume_from=None):
         if self.st.running():
             return
         if confirm and not self._confirm_erase_two_layer():
@@ -1988,13 +2199,29 @@ class App(tk.Tk):
             {"key": "dfu3", "label": self.T("dfu_part", n=3, purpose=self.T("dfu_step_3")), "phase": "boot", "purpose": ""},
             {"key": "restore_act", "label": self.T("st_restore_act").rstrip("…"), "phase": "boot", "purpose": ""},
         ]
-        self.st.start_flow("setup", [(s["key"], s["label"], s["phase"], "") for s in steps], self.T("setting_up"), self.T("setting_up_sub"))
+        self.st.start_flow("setup", [(x["key"], x["label"], x["phase"], "") for x in steps], self.T("setting_up"), self.T("setting_up_sub"))
+        if resume_from in self.SETUP_ORDER:
+            before = {"save_act": ["prepare", "save_act"], "build": ["iboot", "kernel", "rootfs"],
+                      "dfu1": ["dfu1"], "dfu2": ["dfu2"], "dfu3": ["dfu3"], "restore_act": ["restore_act"]}
+            mark = []
+            for k in self.SETUP_ORDER[:self.SETUP_ORDER.index(resume_from)]:
+                mark += before[k]
+            for k in mark:
+                i = self.st.index_of(k)
+                if i is not None:
+                    self.st.steps[i]["status"] = "done"
+        if self._bypass:
+            for k in ("save_act", "restore_act"):
+                i = self.st.index_of(k)
+                if i is not None:
+                    self.st.steps[i]["label"] = self.T("bypass_skip")
         self.st.stop_label = self.T("stop_safe")
         self.st.emit()
-        threading.Thread(target=self._job_setup, daemon=True).start()
+        threading.Thread(target=self._job_setup, args=(resume_from,), daemon=True).start()
 
-    def _job_setup(self):
+    def _job_setup(self, resume_from=None):
         st = self.st
+        start_idx = self.SETUP_ORDER.index(resume_from) if resume_from in self.SETUP_ORDER else 0
 
         def enter(key, title=None, sub=None, stop=None, mode="run"):
             def apply():
@@ -2003,104 +2230,124 @@ class App(tk.Tk):
                     st.set_status(self.T(title), self.T(sub) if sub else "", mode=mode, stop=stop if stop is not None else self._stop_for(key))
             self._ui(apply)
 
-        def fail(key, title, sub):
+        def fail(key, title, sub, resume_key=None):
             def apply():
                 if key:
                     st.mark(key, "err")
                 st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None)
                 st.finish(False)
-                self._show_retry(title, sub, lambda: self._setup_flow(confirm=False))
+                rk = resume_key if resume_key is not None else key
+                self._show_retry(title, sub, lambda: self._setup_flow(confirm=False, resume_from=rk))
             self._ui(apply)
 
-        # activation save (must succeed before any erase/flash)
-        enter("save_act", "st_save_act", "st_save_act_sub", stop=self.T("stop_safe"))
-        self._touch_status()
-        rc = self._spawn(["bash", "tools/activation-5s.sh", "save"])
-        bypass = False
-        if rc != 0:
-            if self._ask_bypass():
-                bypass = True
+        # activation save (skipped once the user opted in for a bypassed device, kept for the whole run)
+        if start_idx <= 0:
+            if self._bypass:
                 self._ui(lambda: self._mark_bypass("save_act"))
             else:
-                fail("save_act", "st_save_act_fail", "st_save_act_fail_sub")
-                return
-        else:
-            self._ui(lambda: st.mark("save_act", "done"))
+                enter("save_act", "st_save_act", "st_save_act_sub", stop=self.T("stop_safe"))
+                self._touch_status()
+                rc = self._spawn(["bash", "tools/activation-5s.sh", "save"])
+                if rc != 0:
+                    if self._ask_bypass():
+                        self._bypass = True
+                        self._ui(lambda: self._mark_bypass("save_act"))
+                    else:
+                        fail("save_act", "st_save_act_fail", "st_save_act_fail_sub", resume_key=None)
+                        return
+                else:
+                    self._ui(lambda: st.mark("save_act", "done"))
 
         # build
-        built = all(os.path.exists(os.path.join(ROOT, p)) for p in ("boot/iBEC.img4", "work/rootfs/image/root.tar"))
-        if built:
-            for k in ("prepare", "iboot", "kernel", "rootfs"):
-                self._ui(lambda kk=k: st.mark(kk, "done"))
-        else:
-            for key, script, tt, ss in (("prepare", "./prepare.sh", "st_prepare", "st_prepare_sub"),
-                                         ("iboot", "./build-iboot.sh", "st_iboot", "st_iboot_sub"),
-                                         ("kernel", "./build-kernel.sh", "st_kernel", "st_kernel_sub"),
-                                         ("rootfs", "./build-rootfs.sh", "st_rootfs", "st_rootfs_sub")):
-                enter(key, tt, ss, stop=self.T("stop_safe"))
-                self._touch_status()
-                if self._spawn([script]) != 0:
-                    fail(key, "st_fail", "st_fail_sub")
-                    return
-                self._ui(lambda kk=key: st.mark(kk, "done"))
+        if start_idx <= 1:
+            built = all(os.path.exists(os.path.join(ROOT, p)) for p in ("boot/iBEC.img4", "work/rootfs/image/root.tar"))
+            if built:
+                for k in ("prepare", "iboot", "kernel", "rootfs"):
+                    self._ui(lambda kk=k: st.mark(kk, "done"))
+            else:
+                for key, script, tt, ss in (("prepare", "./prepare.sh", "st_prepare", "st_prepare_sub"),
+                                             ("iboot", "./build-iboot.sh", "st_iboot", "st_iboot_sub"),
+                                             ("kernel", "./build-kernel.sh", "st_kernel", "st_kernel_sub"),
+                                             ("rootfs", "./build-rootfs.sh", "st_rootfs", "st_rootfs_sub")):
+                    enter(key, tt, ss, stop=self.T("stop_safe"))
+                    self._touch_status()
+                    if self._spawn([script]) != 0:
+                        fail(key, "st_fail", "st_fail_sub", resume_key="build")
+                        return
+                    self._ui(lambda kk=key: st.mark(kk, "done"))
 
         # DFU 1/3: check + flash pass 1 in the same ramdisk session
-        enter("dfu1", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
-        if not self._ask_dfu(1, self.T("dfu_step_1")):
-            fail("dfu1", "st_fail", "st_fail_sub")
-            return
-        enter("dfu1", "st_check_storage", "st_check_storage_sub", stop=None)
-        self._touch_status()
-        rc = self._spawn(["./boot-ssh.sh", "install"])
-        if rc == 0:
-            rc = self._spawn(["./disk-check.sh"])
-        if rc == 0:
-            os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
-            open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
-            self._ui(lambda: st.set_status(self.T("st_write1"), "", None, None, mode="run", stop=None))
-            rc = self._spawn(["./flash-ios6.sh"])
-        if rc != 0:
-            fail("dfu1", "st_fail", "st_fail_sub")
-            return
-        self._ui(lambda: st.mark("dfu1", "done"))
+        if start_idx <= 2:
+            enter("dfu1", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
+            if not self._ask_dfu(1, self.T("dfu_step_1")):
+                fail("dfu1", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu1")
+                return
+            enter("dfu1", "st_check_storage", "st_check_storage_sub", stop=None)
+            self._last_ssh_failed = False
+            self._touch_status()
+            rc = self._spawn(["./boot-ssh.sh", "install"])
+            if rc == 0:
+                rc = self._spawn(["./disk-check.sh"])
+            if rc == 0:
+                os.makedirs(os.path.join(ROOT, "work", "flash"), exist_ok=True)
+                open(os.path.join(ROOT, "work", "flash", "CHECK_OK"), "w").write("checked")
+                self._ui(lambda: st.set_status(self.T("st_write1"), "", None, None, mode="run", stop=None))
+                rc = self._spawn(["./flash-ios6.sh"])
+            if rc != 0:
+                if self._last_ssh_failed:
+                    fail("dfu1", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu1")
+                else:
+                    fail("dfu1", "st_fail", "st_fail_sub", resume_key="dfu1")
+                return
+            self._ui(lambda: st.mark("dfu1", "done"))
 
         # DFU 2/3: flash pass 2
-        enter("dfu2", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
-        if not self._ask_dfu(2, self.T("dfu_step_2")):
-            fail("dfu2", "st_fail", "st_fail_sub")
-            return
-        enter("dfu2", "st_write2", None, stop=None)
-        self._touch_status()
-        rc = self._spawn(["./boot-ssh.sh", "install"])
-        if rc == 0:
-            rc = self._spawn(["./flash-ios6.sh"])
-        if rc != 0:
-            fail("dfu2", "st_fail", "st_fail_sub")
-            return
-        self._ui(lambda: st.mark("dfu2", "done"))
+        if start_idx <= 3:
+            enter("dfu2", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
+            if not self._ask_dfu(2, self.T("dfu_step_2")):
+                fail("dfu2", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu2")
+                return
+            enter("dfu2", "st_write2", None, stop=None)
+            self._last_ssh_failed = False
+            self._touch_status()
+            rc = self._spawn(["./boot-ssh.sh", "install"])
+            if rc == 0:
+                rc = self._spawn(["./flash-ios6.sh"])
+            if rc != 0:
+                if self._last_ssh_failed:
+                    fail("dfu2", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu2")
+                else:
+                    fail("dfu2", "st_fail", "st_fail_sub", resume_key="dfu2")
+                return
+            self._ui(lambda: st.mark("dfu2", "done"))
 
         # DFU 3/3: first boot
-        enter("dfu3", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
-        if not self._ask_dfu(3, self.T("dfu_step_3")):
-            fail("dfu3", "st_fail", "st_fail_sub")
-            return
-        enter("dfu3", "st_boot", "st_boot_sub", stop=self.T("stop_boot"))
-        self._touch_status()
-        rc = self._spawn(["./boot-ios6.sh", "full"])
-        if rc != 0:
-            fail("dfu3", "st_fail", "st_fail_sub")
-            return
-        self._ui(lambda: st.mark("dfu3", "done"))
+        if start_idx <= 4:
+            enter("dfu3", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
+            if not self._ask_dfu(3, self.T("dfu_step_3")):
+                fail("dfu3", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu3")
+                return
+            enter("dfu3", "st_boot", "st_boot_sub", stop=self.T("stop_boot"))
+            self._last_ssh_failed = False
+            self._touch_status()
+            rc = self._spawn(["./boot-ios6.sh", "full"])
+            if rc != 0:
+                if self._last_ssh_failed:
+                    fail("dfu3", "st_ssh_fail", "st_ssh_fail_sub", resume_key="dfu3")
+                else:
+                    fail("dfu3", "st_fail", "st_fail_sub", resume_key="dfu3")
+                return
+            self._ui(lambda: st.mark("dfu3", "done"))
 
         # restore activation on the freshly booted iOS 6 (skipped only when the device is already bypassed)
-        if bypass:
+        if self._bypass:
             self._ui(lambda: self._mark_bypass("restore_act"))
         else:
             enter("restore_act", "st_restore_act", "st_restore_act_sub", stop=self.T("stop_safe"))
             self._touch_status()
             rc = self._spawn(["bash", "tools/activation-5s.sh", "restore"])
             if rc != 0:
-                fail("restore_act", "st_restore_act_fail", "st_restore_act_fail_sub")
+                fail("restore_act", "st_restore_act_fail", "st_restore_act_fail_sub", resume_key="restore_act")
                 return
             self._ui(lambda: st.mark("restore_act", "done"))
         self._ui(lambda: (st.set_status(self.T("st_done"), "", None, None, mode="run", stop=None), st.finish(True, complete=True)))

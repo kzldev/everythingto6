@@ -219,7 +219,23 @@ class RoundButton(tk.Canvas):
         self.bind("<FocusOut>", lambda e: self._set(focus=False))
         self.bind("<Return>", lambda e: self._invoke())
         self.bind("<space>", lambda e: self._invoke())
+        self._label = tk.Label(self, text=text, bd=0, highlightthickness=0, padx=0, pady=0)
+        self._label.bind("<Enter>", lambda e: self._set(hover=True))
+        self._label.bind("<Leave>", lambda e: self._set(hover=False, down=False))
+        self._label.bind("<ButtonPress-1>", lambda e: self._set(down=True))
+        self._label.bind("<ButtonRelease-1>", self._label_release)
         self._fit()
+
+    def _label_release(self, e):
+        try:
+            was = self._down and self.enabled
+            self._down = False
+            if was:
+                self._invoke()
+            if self.winfo_exists():
+                self._draw()
+        except tk.TclError:
+            pass
 
     def _fit(self):
         f = self.t.font(13 if self.kind in ("primary", "danger", "secondary") else 12,
@@ -255,11 +271,13 @@ class RoundButton(tk.Canvas):
     def set_enabled(self, on):
         self.enabled = bool(on)
         self.config(cursor="hand2" if on else "arrow")
+        self._label.configure(cursor="hand2" if on else "arrow")
         self._draw()
 
     def set_text(self, text):
         if text != self.text:
             self.text = text
+            self._label.configure(text=text)
             self._fit()
 
     def set_kind(self, kind):
@@ -305,15 +323,17 @@ class RoundButton(tk.Canvas):
         round_rect(c, 0.5, 0.5, w - 0.5, h - 0.5, 10, fill=fill, outline=fill)
         if self._focus:
             round_rect(c, 1.5, 1.5, w - 1.5, h - 1.5, 10, outline=t["focus"], width=2)
-        tx = w / 2
         if self.icon:
             icw = 16
             total = icw + 6 + font.measure(self.text)
             ix = (w - total) / 2
             draw_icon(c, ix, (h - 16) / 2, self.icon, fg, 16)
+            self._label.place_forget()
             c.create_text(ix + icw + 6, h / 2, text=self.text, fill=fg, font=font, anchor="w")
         else:
-            c.create_text(tx, h / 2, text=self.text, fill=fg, font=font)
+            self._label.configure(text=self.text, fg=fg, bg=fill, font=font,
+                                  cursor="hand2" if self.enabled else "arrow")
+            self._label.place(relx=0.5, rely=0.5, anchor="center")
 
 
 class ProgressBar(tk.Canvas):
