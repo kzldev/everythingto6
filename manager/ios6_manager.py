@@ -136,7 +136,7 @@ STR = {
         "dfu_p3": "Thả Power, vẫn giữ Home", "dfu_p3h": "Thả nút Power ra, tay vẫn giữ nút HOME.",
         "dfu_step_of": "Bước {i}/{n}", "dfu_looking": "Đang tìm máy trong DFU…", "dfu_live_dfu_ok": "Đã thấy máy ở chế độ DFU ✓",
         "dfu_release": "Thả nút Home", "dfu_checking": "Đang tìm máy…",
-        "dfu_plan": "Trình tự 4 bước: chuẩn bị 3 giây → giữ Power 3 giây → giữ Power + Home 10 giây → thả Power, giữ Home 10 giây. Số giây còn lại hiện to giữa vòng tròn.",
+        "dfu_plan": "Đếm ngược 3 bước: giữ Power 3 giây → giữ Power + Home 10 giây → thả Power, giữ Home 10 giây. Số giây còn lại hiện to giữa vòng tròn.",
         "dfu_start_btn": "Bắt đầu đếm ngược",
         "dfu_fail": "Máy chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
         "dfu_step_1": "kiểm tra dung lượng + flash lượt 1", "dfu_step_2": "flash lượt 2", "dfu_step_3": "boot lần đầu", "dfu_step_boot": "boot iOS 6",
@@ -286,7 +286,7 @@ STR = {
         "dfu_p3": "Release Power, keep holding Home", "dfu_p3h": "Let go of Power; the finger stays on HOME.",
         "dfu_step_of": "Step {i}/{n}", "dfu_looking": "Looking for the device in DFU…", "dfu_live_dfu_ok": "Device seen in DFU mode ✓",
         "dfu_release": "Release the Home button", "dfu_checking": "Checking for the device…",
-        "dfu_plan": "Four steps: get ready 3 s → hold Power 3 s → hold Power + Home 10 s → release Power, keep holding Home 10 s. The seconds left show big inside the ring.",
+        "dfu_plan": "Three countdown steps: hold Power 3 s → hold Power + Home 10 s → release Power, keep holding Home 10 s. The seconds left show big inside the ring.",
         "dfu_start_btn": "Start the countdown",
         "dfu_fail": "The device did not enter DFU mode. This is common on the first try: if you see the Apple logo, the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "dfu_step_1": "storage check + flash pass 1", "dfu_step_2": "flash pass 2", "dfu_step_3": "first boot", "dfu_step_boot": "boot iOS 6 from flash",
@@ -577,8 +577,7 @@ class DfuWizard(Sheet):
         self.plan_lbl = tk.Label(self.body, text=T("dfu_plan"), font=app.theme.font(12), fg=app.theme["text2"],
                                  bg=app.theme["surface"], anchor="w", justify="left", wraplength=460)
         self.plan_lbl.pack(fill="x", pady=(6, 0))
-        self.PHASES = [(3, T("dfu_p0"), T("dfu_p0h")), (3, T("dfu_p1"), T("dfu_p1h")),
-                       (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
+        self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.dyn = tk.Frame(self.body, bg=app.theme["surface"])
         self.dyn.pack(fill="x", pady=(12, 0))
         self.phase = self.hint = self.cv = None
