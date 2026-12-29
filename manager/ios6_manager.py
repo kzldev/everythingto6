@@ -563,7 +563,9 @@ class DfuWizard(Sheet):
             if mode != last:
                 last = mode
                 if mode == "dfu":
-                    close_finder_windows()
+                    for _ in range(5):
+                        close_finder_windows()
+                        time.sleep(0.5)
                     self.app.bring_to_front()
                     try:
                         self.after(0, lambda: self._set_status("dfu"))
@@ -803,11 +805,12 @@ class App(tk.Tk):
                 mode = device_mode()
             except Exception:
                 mode = None
-            if mode in ("dfu", "recovery") and self._dev_last_mode is None:
+            if mode is not None:
                 close_finder_windows()
+            if mode in ("dfu", "recovery") and self._dev_last_mode is None:
                 self.bring_to_front()
             self._dev_last_mode = mode
-            time.sleep(1.2)
+            time.sleep(1.0)
 
     # ------------------------------------------------------------ appearance poll
     def _poll_appearance(self):
