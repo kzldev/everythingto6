@@ -29,7 +29,8 @@ echo "[6/6] kernel"; "$B/irecovery" -f Kernelcache.img4; "$B/irecovery" -c bootx
 . "$P/tools/ssh.sh"; T0=$(date +%s); echo "waiting for SSH (first boot of the ramdisk takes 2-3 minutes)"
 DEADLINE=$(( T0 + 420 ))
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-  if R 'echo ok' 2>/dev/null | grep -q ok; then echo "SSH is up after $(( $(date +%s) - T0 ))s"; exit 0; fi
+  out=$(R 'echo ok' 2>/dev/null || true)
+  case "$out" in *ok*) echo "SSH is up after $(( $(date +%s) - T0 ))s"; exit 0;; esac
   sleep 2
 done
 echo "SSH did not come up after $(( $(date +%s) - T0 ))s"; exit 1

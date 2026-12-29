@@ -2133,7 +2133,7 @@ class App(tk.Tk):
     def _ssh_alive(self):
         """True when the SSH ramdisk is already up, so a resumed part needs no fresh DFU cycle."""
         try:
-            r = subprocess.run(["bash", "-c", '. tools/platform.sh; . tools/ssh.sh; R "echo ok" 2>/dev/null | grep -q ok'],
+            r = subprocess.run(["bash", "-c", '. tools/platform.sh; . tools/ssh.sh; out=$(R "echo ok" 2>/dev/null || true); case "$out" in *ok*) exit 0;; esac; exit 1'],
                                cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
             return r.returncode == 0
         except Exception:
