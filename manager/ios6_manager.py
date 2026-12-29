@@ -2267,7 +2267,7 @@ class App(tk.Tk):
     def _dfu_fail_keys(self):
         if self._last_failure_kind == "port62078":
             return "st_port_fail", "st_port_fail_sub"
-        if self._last_failure_kind == "ssh":
+        if self._last_failure_kind == "ssh" or self._ssh_wait_t0 is not None:
             return "st_ssh_fail", "st_ssh_fail_sub"
         if self._last_failure_kind == "pwn":
             return "st_pwn_fail", "st_pwn_fail_sub"
