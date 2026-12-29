@@ -18,7 +18,11 @@ q=$("$B/irecovery" -q 2>&1 || true); echo "$q" | grep -E '^(MODE|PRODUCT|MODEL|C
 grep -q 'MODE: DFU' <<<"$q" || { echo "The phone is not in DFU mode."; exit 1; }
 grep -qi 'CPID: 0x8960' <<<"$q" && grep -qi 'n51ap' <<<"$q" || { echo "Not an iPhone6,1 (n51ap), refusing."; exit 1; }
 if [ "${SKIP_PWN:-0}" != 1 ]; then pwn_phone; fi
-echo "[1/6] iBSS"; "$B/irecovery" -f iBSS.img4
+for i in $(seq 20); do "$B/irecovery" -q >/dev/null 2>&1 && break; sleep 0.5; done
+echo "[1/6] iBSS"
+ok=0
+for i in 1 2 3; do "$B/irecovery" -f iBSS.img4 && ok=1 && break; sleep 1; done
+[ "$ok" = 1 ] || { echo "iBSS upload failed: replug the phone in DFU mode and try again"; exit 1; }
 for i in $(seq 30); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; sleep 1; done; sleep 1
 echo "[2/6] iBEC ($M)"; "$B/irecovery" -f iBEC.$M.img4 || true
 for i in $(seq 60); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; [ "$i" = 60 ] && { echo "iBEC did not come up; replug and retry from DFU"; exit 1; }; sleep 1; done; sleep 2
