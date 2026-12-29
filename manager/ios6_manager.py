@@ -2130,6 +2130,15 @@ class App(tk.Tk):
         self.destroy()
 
     # ==================================================================== DFU helpers
+    def _ssh_alive(self):
+        """True when the SSH ramdisk is already up, so a resumed part needs no fresh DFU cycle."""
+        try:
+            r = subprocess.run(["bash", "-c", '. tools/platform.sh; . tools/ssh.sh; R "echo ok" 2>/dev/null | grep -q ok'],
+                               cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
+            return r.returncode == 0
+        except Exception:
+            return False
+
     def _ask_dfu(self, part, purpose):
         """Called from a worker thread: opens the wizard on the UI thread, retries the same DFU part."""
         ev = threading.Event()
@@ -2376,15 +2385,18 @@ class App(tk.Tk):
 
         # DFU 1/3: check + flash pass 1 in the same ramdisk session
         if start_idx <= 2:
-            enter("dfu1", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
-            if not self._ask_dfu(1, self.T("dfu_step_1")):
-                fail("dfu1", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu1")
-                return
+            ssh_ok = self._ssh_alive()
+            if not ssh_ok:
+                enter("dfu1", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
+                if not self._ask_dfu(1, self.T("dfu_step_1")):
+                    fail("dfu1", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu1")
+                    return
+                ssh_ok = False
             enter("dfu1", "st_check_storage", "st_check_storage_sub", stop=None)
             self._last_ssh_failed = False
             self._last_failure_kind = None
             self._touch_status()
-            rc = self._spawn(["./boot-ssh.sh", "install"])
+            rc = 0 if ssh_ok else self._spawn(["./boot-ssh.sh", "install"])
             if rc == 0:
                 rc = self._spawn(["./disk-check.sh"])
             if rc == 0:
@@ -2400,15 +2412,18 @@ class App(tk.Tk):
 
         # DFU 2/3: flash pass 2
         if start_idx <= 3:
-            enter("dfu2", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
-            if not self._ask_dfu(2, self.T("dfu_step_2")):
-                fail("dfu2", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu2")
-                return
+            ssh_ok = start_idx == 3 and self._ssh_alive()
+            if not ssh_ok:
+                enter("dfu2", "st_need_dfu", "st_need_dfu_sub", stop=self.T("stop_wait"), mode="wait")
+                if not self._ask_dfu(2, self.T("dfu_step_2")):
+                    fail("dfu2", "st_dfu_fail", "st_dfu_fail_sub", resume_key="dfu2")
+                    return
+                ssh_ok = False
             enter("dfu2", "st_write2", None, stop=None)
             self._last_ssh_failed = False
             self._last_failure_kind = None
             self._touch_status()
-            rc = self._spawn(["./boot-ssh.sh", "install"])
+            rc = 0 if ssh_ok else self._spawn(["./boot-ssh.sh", "install"])
             if rc == 0:
                 rc = self._spawn(["./flash-ios6.sh"])
             if rc != 0:

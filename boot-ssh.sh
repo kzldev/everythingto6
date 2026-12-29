@@ -26,7 +26,7 @@ echo "[3/6] ramdisk (140 MB)"; "$B/irecovery" -f RestoreRamdisk.img4; "$B/irecov
 echo "[4/6] DeviceTree"; "$B/irecovery" -f DeviceTree.img4; "$B/irecovery" -c devicetree
 echo "[5/6] Trustcache"; "$B/irecovery" -f Trustcache.img4; "$B/irecovery" -c firmware
 echo "[6/6] kernel"; "$B/irecovery" -f Kernelcache.img4; "$B/irecovery" -c bootx || true
-. "$P/tools/ssh.sh"; echo "waiting for SSH (replug the cable if nothing happens for a minute)"
-DEADLINE=$(( $(date +%s) + 120 ))
+. "$P/tools/ssh.sh"; echo "waiting for SSH (first boot of the ramdisk takes 2-3 minutes)"
+DEADLINE=$(( $(date +%s) + 420 ))
 while [ "$(date +%s)" -lt "$DEADLINE" ]; do R 'echo ok' 2>/dev/null | grep -q ok && { echo "SSH is up"; exit 0; }; sleep 2; done
 echo "SSH did not come up"; exit 1
