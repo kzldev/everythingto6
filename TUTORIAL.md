@@ -35,10 +35,9 @@ Click **Select** on the iOS 6.1.4 card. The switch **Tiếng Việt / English** 
 Every step that talks to the phone starts from DFU. The Manager has a wizard with a countdown, or do it by hand:
 
 1. Plug the phone into the Mac with a USB cable and turn it completely off.
-2. Hold **Power** for 3 seconds.
-3. Keep holding **Power** and also press and hold **HOME** for 10 seconds.
-4. Let go of **Power**, keep holding **HOME** for 10 more seconds.
-5. The screen stays black — that is DFU. The Manager shows a green check and moves on by itself.
+2. Hold **Power** and **HOME** together for 10 seconds.
+3. Release **Power** and keep holding **HOME** for 10 more seconds.
+4. The screen stays black — that is DFU. The Manager shows a green check and moves on by itself.
 
 ### 3. Install iOS 6 (once)
 
@@ -123,10 +122,9 @@ Bấm **Chọn** ở thẻ iOS 6.1.4. Nút đổi **Tiếng Việt / English** �
 Mọi bước nói chuyện với điện thoại đều bắt đầu từ DFU. Manager có wizard đếm ngược, hoặc làm tay:
 
 1. Cắm cáp vào Mac, tắt hẳn điện thoại.
-2. Giữ **Power** 3 giây.
-3. Giữ **Power** và nhấn giữ thêm **HOME** 10 giây.
-4. Thả **Power**, vẫn giữ **HOME** thêm 10 giây.
-5. Màn hình đen — đó là DFU. Manager tự nhận và chạy tiếp.
+2. Giữ **Power** và **HOME** cùng lúc 10 giây.
+3. Thả **Power**, vẫn giữ **HOME** thêm 10 giây.
+4. Màn hình đen — đó là DFU. Manager tự nhận và chạy tiếp.
 
 ### 3. Cài iOS 6 (một lần)
 
@@ -176,3 +174,9 @@ echo "checked" > work/flash/CHECK_OK
 - **Vào DFU không được**: thấy logo Apple là giữ Power lâu quá; thấy "Connect to iTunes" là máy vào Recovery. Tắt đi làm lại.
 - **SSH không vào sau boot**: chờ 30 giây; `tools/ssh6.sh` thử cả socket usbmuxd riêng lẫn `/var/run/usbmuxd`.
 - **Mất cảm ứng**: `bash -c '. tools/ssh6.sh; S "killall SpringBoard"'`.
+
+## Chọn ổ làm việc / Choose a work drive
+
+Tại cổng **Chuẩn bị máy tính**, hàng dung lượng hiển thị ổ, thư mục, dung lượng trống thật và quyền ghi. Bấm **Đổi ổ / thư mục**, chọn một thư mục có ít nhất 30 GB (GiB). App tạo một khu làm việc mới chỉ chứa mã nguồn và mở lại cổng chuẩn bị trên ổ mới; không chuyển, ghi đè hoặc xoá dữ liệu cũ. Cài lại thư viện còn thiếu bằng nút Cài trong app. Nếu ổ macOS là exFAT/NTFS, app tạo một ảnh đĩa APFS sparse mới trong thư mục đã chọn để bảo toàn cấu trúc tệp hệ thống; không định dạng ổ. Nếu ảnh đĩa đã được tháo, mở lại ảnh đó rồi chạy launch.sh trong project. Ubuntu nên chọn thư mục trên ext4 hoặc filesystem hỗ trợ quyền Unix và symbolic link. Không nghiệm thu Ubuntu nếu chưa kiểm thử trực tiếp.
+
+At the preparation gate, **Change drive / folder** checks real free space and write access. Pick a folder with at least 30 GiB. The app creates a fresh source-only workspace and runs the preparation gate again; old build files are never moved or deleted. On macOS, exFAT/NTFS requires a new APFS sparse image, not drive reformatting. Reattach the image before reopening its project after unmounting. On Ubuntu, choose a native POSIX filesystem such as ext4.

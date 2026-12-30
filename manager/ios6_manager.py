@@ -16,19 +16,22 @@ import sys
 import threading
 import time
 import tkinter as tk
+from tkinter import filedialog
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ui  # noqa: E402
 from state import State  # noqa: E402
 import gate as gatemod  # noqa: E402
+import workspace  # noqa: E402
 from gate_text import TEXT as GT  # noqa: E402
 
 APP_NAME = "iOS 6 Manager"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.environ.get("KIT", os.path.expanduser("~/Legacy-iOS-Kit"))
 IRECOVERY = os.path.join(KIT, "bin", "macos", "irecovery") if sys.platform == "darwin" else os.path.join(KIT, "bin", "linux", "x86_64", "irecovery")
-LANG_FILE = os.path.join(os.path.expanduser("~"), ".ios6_manager_lang")
-CONFIG_FILE = os.path.join(ROOT, "work", "manager_config.json")
+STATE_DIR = os.environ.get("IOS6_MANAGER_STATE_DIR", os.path.join(ROOT, "work"))
+LANG_FILE = os.path.join(STATE_DIR, "manager_lang")
+CONFIG_FILE = os.path.join(STATE_DIR, "manager_config.json")
 NARROW_W = 1000
 
 DEVICES = [
@@ -59,22 +62,22 @@ STR = {
         "credit": "Thực hiện bởi kzldev — dựa trên Skeuse của KiwiOnGit, n0ir của Dani-error.",
         "ready": "SẴN SÀNG", "first_time": "LẦN ĐẦU",
         "home_title_dev": "iOS {ios} trên {device} của bạn",
-        "home_sub_ready": "Cắm máy, đưa vào DFU rồi bấm Khởi động iOS 6.",
-        "home_sub_first": "Bấm Cài iOS 6 cho máy để dựng iOS 6 và ghi vào máy. Thao tác này xoá toàn bộ máy.",
+        "home_sub_ready": "Khởi động iOS 6 không xoá dữ liệu. Cả hai nút cài đều xoá toàn bộ dữ liệu, không thể hoàn tác.",
+        "home_sub_first": "Thiếu tệp khởi động: nút Khởi động iOS 6 chưa dùng được. Cả hai nút cài đều xoá toàn bộ dữ liệu, không thể hoàn tác. Hãy sao lưu trước.",
         "boot_files": "File boot", "built": "sẵn sàng", "not_built": "chưa build",
         "phone": "Thiết bị", "ios_label": "iOS", "engine": "Công cụ", "mode": "Chế độ",
         "mode_value": "tethered: mỗi lần bật nguội cần DFU",
         "engine_ours": "Bản port iPhone 5s (repo này)", "engine_skeuse": "Skeuse Manager của KiwiOnGit",
         "engine_n0ir": "n0ir của Dani-error", "engine_lik": "Legacy iOS Kit của LukeZGD",
-        "setup_phone": "Cài iOS 6 cho máy", "boot_phone": "Khởi động iOS 6",
+        "setup_phone": "Cài iOS 6 · Xoá dữ liệu", "boot_phone": "Khởi động iOS 6",
         "erase_section": "Xoá máy và cài lại", "erase_warn": "Thao tác này xoá toàn bộ iOS, dữ liệu và phân vùng trên {device}. Không thể hoàn tác.",
-        "erase_btn": "Cài lại iOS 6 (xoá máy)",
+        "erase_btn": "Cài lại xoá máy · Không hoàn tác",
         "erase_title": "Xoá {device} và cài iOS 6?", "erase_text": "Toàn bộ iOS, dữ liệu và phân vùng trên {device} sẽ bị xoá. Hãy sao lưu dữ liệu quan trọng trước. Tiếp tục?",
         "erase_ok": "Tiếp tục", "erase2_title": "Xác nhận lần cuối", "erase2_text": "Không thể hoàn tác. Xoá toàn bộ {device} và ghi iOS 6?",
         "erase2_ok": "Xoá toàn bộ và cài",
         "one_step": "Từng bước một", "one_step_locked": "Luồng đang chạy — các ô chỉ để theo dõi.", "one_step_idle": "Bấm một ô để chạy riêng bước đó.",
-        "btn_prepare": "Chuẩn bị", "btn_iboot": "Build iBoot", "btn_kernel": "Build kernel", "btn_rootfs": "Build rootfs",
-        "btn_check": "Kiểm tra bộ nhớ", "btn_flash": "Flash", "btn_boot": "Boot iOS 6",
+        "btn_prepare": "Chuẩn bị", "btn_iboot": "Tạo bộ khởi động", "btn_kernel": "Tạo nhân hệ thống", "btn_rootfs": "Đóng gói iOS 6",
+        "btn_check": "Kiểm tra bộ nhớ", "btn_flash": "Flash · Xoá dữ liệu", "btn_boot": "Khởi động iOS 6",
         "btn_doctor": "Kiểm tra công cụ (doctor)", "btn_build_system": "Dựng hệ thống iOS 6", "btn_install_phone": "Cài lên máy (xoá máy)",
         "btn_check_phone": "Kiểm tra kích hoạt", "btn_update_phone": "Cập nhật không xoá", "btn_boot_skeuse": "Khởi động iOS 6",
         "btn_prepare_files": "Chuẩn bị file", "btn_install_ipod": "Cài iOS 6 (xoá máy)", "btn_info": "Xem iPod đang cắm", "btn_jailbreak": "Thêm jailbreak (Cydia)",
@@ -90,9 +93,9 @@ STR = {
         "st_prepare": "Đang chuẩn bị…", "st_prepare_sub": "Kiểm tra máy, dung lượng và các file cần thiết.",
         "st_download": "Đang tải dữ liệu iOS 6…", "st_download_sub": "Đã tải {pct}%",
         "st_build": "Đang dựng hệ thống iOS 6…", "st_build_sub": "Bước này mất vài phút, đừng tắt ứng dụng.",
-        "st_iboot": "Đang dựng iBoot…", "st_iboot_sub": "Patch kernel và tạo ảnh boot.",
-        "st_kernel": "Đang dựng kernel…", "st_kernel_sub": "Ghép kernel và KPP cho A7.",
-        "st_rootfs": "Đang dựng rootfs…", "st_rootfs_sub": "Đóng gói hệ thống iOS 6 thành rootfs.",
+        "st_iboot": "Đang dựng iBoot…", "st_iboot_sub": "Tạo bộ khởi động để máy có thể nạp iOS 6.",
+        "st_kernel": "Đang dựng kernel…", "st_kernel_sub": "Chuẩn bị phần lõi điều khiển phần cứng của máy.",
+        "st_rootfs": "Đang dựng rootfs…", "st_rootfs_sub": "Gom các tệp hệ thống và ứng dụng có sẵn vào bộ cài.",
         "st_save_act": "Đang lưu thông tin kích hoạt…", "st_save_act_sub": "Đọc activation record từ máy trước khi ghi đè.",
         "st_save_act_fail": "Không lưu được thông tin kích hoạt",
         "st_save_act_fail_sub": "Đã dừng trước khi xoá máy. Cần máy đang chạy iOS 6 và SSH qua USB (cổng 2262). Bấm Thử lại sau khi kiểm tra.",
@@ -127,19 +130,17 @@ STR = {
         "known_3_t": "Báo pin sai (BatteryHealth báo Fair / Check Battery)", "known_3_d": "Đang nghiên cứu riêng; chưa có bản sửa kiểm chứng.",
         "dfu_title": "Đưa {device} vào chế độ DFU",
         "dfu_part": "DFU {n}/3 · {purpose}",
-        "dfu_intro": "1. Cắm {device} vào máy tính bằng cáp USB.\n2. Tắt hẳn máy.\n3. Tìm nút Power và nút HOME tròn.\n\nBấm Bắt đầu rồi làm theo đếm ngược.",
+        "dfu_intro": "1. Cắm {device} vào máy tính bằng cáp USB.\n2. Tắt hẳn máy.\n3. Tìm {power} và nút HOME tròn.\n\nBấm Bắt đầu rồi làm theo đếm ngược.",
         "power_top": "nút Power (cạnh trên)", "power_side": "nút Power (cạnh phải)",
         "start": "Bắt đầu", "start_over": "Làm lại", "try_again": "Thử lại",
-        "dfu_p0": "Chuẩn bị", "dfu_p0h": "Cầm máy sẵn trên tay. Sắp tới giữ nút Power.",
-        "dfu_p1": "Giữ nút Power", "dfu_p1h": "Nhấn và giữ nút Power ngay bây giờ.",
-        "dfu_p2": "Giữ Power + Home", "dfu_p2h": "Vẫn giữ Power, đồng thời nhấn giữ nút HOME.",
+        "dfu_p2": "Giữ Power + Home", "dfu_p2h": "Nhấn cùng lúc Power và Home, giữ cả hai nút.",
         "dfu_p3": "Thả Power, vẫn giữ Home", "dfu_p3h": "Thả nút Power ra, tay vẫn giữ nút HOME.",
         "dfu_step_of": "Bước {i}/{n}", "dfu_looking": "Đang tìm máy trong DFU…", "dfu_live_dfu_ok": "Đã thấy máy ở chế độ DFU ✓",
         "dfu_release": "Thả nút Home", "dfu_checking": "Đang tìm máy…",
-        "dfu_plan": "Đếm ngược 3 bước: giữ Power 3 giây → giữ Power + Home 10 giây → thả Power, giữ Home 10 giây. Số giây còn lại hiện to giữa vòng tròn.",
+        "dfu_plan": "Giữ Power + Home 10 giây. Thả Power, tiếp tục giữ Home 10 giây. Màn hình DFU sẽ tối đen.",
         "dfu_start_btn": "Bắt đầu đếm ngược",
         "dfu_fail": "Máy chưa vào chế độ DFU. Lần đầu hay bị vậy: nếu thấy logo Apple là giữ Power lâu quá; nếu thấy 'Connect to iTunes' là máy đã vào Recovery.",
-        "dfu_step_1": "kiểm tra dung lượng + flash lượt 1", "dfu_step_2": "flash lượt 2", "dfu_step_3": "boot lần đầu", "dfu_step_boot": "boot iOS 6",
+        "dfu_step_1": "kiểm tra dung lượng + flash lượt 1", "dfu_step_2": "flash lượt 2", "dfu_step_3": "boot lần đầu", "dfu_step_boot": "DFU · Khởi động iOS 6 hằng ngày",
         "settings_sub": "Thư mục, công cụ và đường dẫn kit.", "language": "Ngôn ngữ",
         "project_folder": "Thư mục dự án", "kit_dir": "Thư mục Legacy iOS Kit", "choose": "Chọn…", "update_kit": "Cập nhật kit",
         "open_folder": "Mở thư mục dự án", "clone_upstream": "Tải / cập nhật công cụ gốc", "skeuse_tools": "Skeuse Manager", "n0ir_tools": "n0ir",
@@ -153,7 +154,7 @@ STR = {
         "step_update": "Cập nhật công cụ", "btn_update": "Cập nhật công cụ",
         "gate_title": "Chuẩn bị máy tính", "gate_sub": "Kiểm tra mọi thứ cần có trước khi cài iOS 6. Thiếu mục nào thì cài đúng mục đó.",
         "gate_check_again": "Kiểm tra lại", "gate_continue": "Tiếp tục: chọn máy",
-        "gate_wait": "Còn {n} mục cần cài trước khi tiếp tục", "install": "Cài", "installing": "Đang cài…", "retry": "Thử lại",
+        "gate_wait": "Còn {n} điều kiện cần xử lý trước khi tiếp tục", "install": "Cài", "installing": "Đang cài…", "retry": "Thử lại",
         "gate_ok": "Đã có", "gate_missing": "Còn thiếu", "gate_install_fail": "Cài chưa được: {msg}", "other_device": "Chọn máy khác",
         "details_show_gate": "Chi tiết kỹ thuật", "details_hide_gate": "Ẩn chi tiết kỹ thuật",
         "elapsed": "đã chạy {t}", "sub_wait_ssh": "Đang chờ SSH trên máy…", "sub_ssh_ok": "Đã có SSH — đang kiểm tra dung lượng…",
@@ -185,7 +186,7 @@ STR = {
         "gate_device_dfu": "Đang thấy {model} ở chế độ DFU. Cứ để nguyên cáp, bấm tiếp tục để chọn máy.",
         "gate_device_recovery": "Đang thấy {model} ở chế độ Recovery. Cứ để nguyên cáp, bấm tiếp tục để chọn máy.",
         "gate_device_none": "Chưa thấy máy nào ở chế độ DFU hay Recovery. Cắm cáp USB vào máy tính, rồi làm theo các bước dưới đây khi tới bước DFU.",
-        "gate_device_steps": "Cách đưa máy vào DFU:\n1. Tắt máy hẳn (giữ nút nguồn, kéo để tắt).\n2. Giữ đồng thời nút Nguồn và nút Home (hoặc Nút giảm âm lượng với máy không có Home) khoảng 8 giây.\n3. Thả nút Nguồn, vẫn giữ nút Home thêm khoảng 8 giây cho tới khi màn hình tối hẳn.\n4. Máy sẽ hiện trong Manager ngay khi vào DFU; không cần bấm nút nào trên máy.",
+        "gate_device_steps": "Giữ Power + Home 10 giây. Thả Power, tiếp tục giữ Home 10 giây. Màn hình DFU sẽ tối đen.",
         "gate_unknown_device": "máy của bạn",
         "dep_brew": "Homebrew", "dep_python_tk": "Python có giao diện (Tk)", "dep_xcode": "Công cụ biên dịch của macOS (Xcode CLT)",
         "dep_ldid": "ldid (ký app)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Thư viện Python (pyimg4, pymobiledevice3)",
@@ -209,22 +210,22 @@ STR = {
         "credit": "Made by kzldev — based on Skeuse by KiwiOnGit, n0ir by Dani-error.",
         "ready": "READY", "first_time": "FIRST TIME",
         "home_title_dev": "iOS {ios} on your {device}",
-        "home_sub_ready": "Plug in the device, put it in DFU mode and press Boot iOS 6.",
-        "home_sub_first": "Press Set up iOS 6 to build iOS 6 and write it to the device. This erases it.",
+        "home_sub_ready": "Boot keeps your data. Installation permanently erases all data.",
+        "home_sub_first": "Boot files missing. Installation permanently erases all data. Back up first.",
         "boot_files": "Boot files", "built": "ready", "not_built": "not built yet",
         "phone": "Device", "ios_label": "iOS", "engine": "Tool", "mode": "Mode",
         "mode_value": "tethered: every cold boot needs DFU",
         "engine_ours": "iPhone 5s port (this repo)", "engine_skeuse": "Skeuse Manager by KiwiOnGit",
         "engine_n0ir": "n0ir by Dani-error", "engine_lik": "Legacy iOS Kit by LukeZGD",
-        "setup_phone": "Set up iOS 6", "boot_phone": "Boot iOS 6",
+        "setup_phone": "Install iOS 6 · Erase all data", "boot_phone": "Boot iOS 6",
         "erase_section": "Erase the device and install", "erase_warn": "This erases all of iOS, the data and the partitions on {device}. It cannot be undone.",
-        "erase_btn": "Reinstall iOS 6 (erases)",
+        "erase_btn": "Reinstall · Erase all permanently",
         "erase_title": "Erase this {device} and install iOS 6?", "erase_text": "All of iOS, the data and the partitions on {device} will be erased. Back up anything important first. Continue?",
         "erase_ok": "Continue", "erase2_title": "Final confirmation", "erase2_text": "This cannot be undone. Erase all of {device} and write iOS 6?",
         "erase2_ok": "Erase all and install",
         "one_step": "One step at a time", "one_step_locked": "A flow is running — these cells only show progress.", "one_step_idle": "Click a cell to run that step on its own.",
         "btn_prepare": "Prepare", "btn_iboot": "Build iBoot", "btn_kernel": "Build kernel", "btn_rootfs": "Build rootfs",
-        "btn_check": "Check storage", "btn_flash": "Flash", "btn_boot": "Boot iOS 6",
+        "btn_check": "Check storage", "btn_flash": "Flash · Erase data", "btn_boot": "Boot iOS 6",
         "btn_doctor": "Check the tools (doctor)", "btn_build_system": "Build the iOS 6 system", "btn_install_phone": "Install (erases phone)",
         "btn_check_phone": "Check activation", "btn_update_phone": "Update without erasing", "btn_boot_skeuse": "Boot iOS 6",
         "btn_prepare_files": "Prepare files", "btn_install_ipod": "Install iOS 6 (erases)", "btn_info": "Show the connected iPod", "btn_jailbreak": "Add jailbreak (Cydia)",
@@ -280,13 +281,11 @@ STR = {
         "dfu_intro": "1. Connect the {device} to this computer with a USB cable.\n2. Turn the device completely off.\n3. Find the {power} and the round HOME button.\n\nPress Start, then follow the countdown.",
         "power_top": "Power button (top)", "power_side": "Power button (right side)",
         "start": "Start", "start_over": "Start over", "try_again": "Try again",
-        "dfu_p0": "Get ready", "dfu_p0h": "Hold the phone ready in your hand. The Power button is next.",
-        "dfu_p1": "Hold Power", "dfu_p1h": "Press and hold Power now.",
-        "dfu_p2": "Hold Power + Home", "dfu_p2h": "Keep holding Power and press and hold HOME too.",
+        "dfu_p2": "Hold Power + Home", "dfu_p2h": "Press Power and Home together and hold both.",
         "dfu_p3": "Release Power, keep holding Home", "dfu_p3h": "Let go of Power; the finger stays on HOME.",
         "dfu_step_of": "Step {i}/{n}", "dfu_looking": "Looking for the device in DFU…", "dfu_live_dfu_ok": "Device seen in DFU mode ✓",
         "dfu_release": "Release the Home button", "dfu_checking": "Checking for the device…",
-        "dfu_plan": "Three countdown steps: hold Power 3 s → hold Power + Home 10 s → release Power, keep holding Home 10 s. The seconds left show big inside the ring.",
+        "dfu_plan": "Hold Power + Home for 10 seconds. Release Power and keep holding Home for 10 seconds. The DFU screen stays black.",
         "dfu_start_btn": "Start the countdown",
         "dfu_fail": "The device did not enter DFU mode. This is common on the first try: if you see the Apple logo, the Power button was held too long; if you see 'Connect to iTunes', it went into Recovery instead.",
         "dfu_step_1": "storage check + flash pass 1", "dfu_step_2": "flash pass 2", "dfu_step_3": "first boot", "dfu_step_boot": "boot iOS 6 from flash",
@@ -303,7 +302,7 @@ STR = {
         "step_update": "Update tools", "btn_update": "Update tools",
         "gate_title": "Prepare this computer", "gate_sub": "Check everything the install needs. Anything missing gets its own install button.",
         "gate_check_again": "Check again", "gate_continue": "Continue: choose a device",
-        "gate_wait": "{n} items still need installing", "install": "Install", "installing": "Installing…", "retry": "Try again",
+        "gate_wait": "{n} requirements still need attention", "install": "Install", "installing": "Installing…", "retry": "Try again",
         "gate_ok": "Ready", "gate_missing": "Missing", "gate_install_fail": "Install failed: {msg}", "other_device": "Choose another device",
         "details_show_gate": "Technical details", "details_hide_gate": "Hide technical details",
         "elapsed": "running {t}", "sub_wait_ssh": "Waiting for SSH on the device…", "sub_ssh_ok": "SSH is up — checking storage…",
@@ -335,7 +334,7 @@ STR = {
         "gate_device_dfu": "{model} is visible in DFU mode. Keep the cable plugged in and press continue to choose the device.",
         "gate_device_recovery": "{model} is visible in Recovery mode. Keep the cable plugged in and press continue to choose the device.",
         "gate_device_none": "No device in DFU or Recovery mode yet. Plug the USB cable into the computer, then follow the steps below when the DFU step arrives.",
-        "gate_device_steps": "How to put the device into DFU:\n1. Power it off completely (hold the power button, slide to power off).\n2. Hold Power and Home (or Volume Down on devices without a Home button) together for about 8 seconds.\n3. Release Power while still holding Home for about 8 more seconds until the screen stays black.\n4. The device shows up in the Manager as soon as it enters DFU; no button on the device needs to be pressed.",
+        "gate_device_steps": "Hold Power + Home for 10 seconds. Release Power and keep holding Home for 10 seconds. The DFU screen stays black.",
         "gate_unknown_device": "your device",
         "dep_brew": "Homebrew", "dep_python_tk": "Python with GUI (Tk)", "dep_xcode": "macOS build tools (Xcode CLT)",
         "dep_ldid": "ldid (app signing)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Python libraries (pyimg4, pymobiledevice3)",
@@ -357,6 +356,7 @@ def load_lang():
 
 def save_lang(lang):
     try:
+        os.makedirs(os.path.dirname(LANG_FILE), exist_ok=True)
         open(LANG_FILE, "w").write(lang)
     except Exception:
         pass
@@ -496,9 +496,11 @@ class Sheet(tk.Toplevel):
     def __init__(self, app, title, width=460):
         super().__init__(app)
         self.app = app
+        self.previous_focus = app.focus_get()
         self.withdraw()
         self.transient(app)
-        self.overrideredirect(True)
+        self.title(title)
+        self.resizable(False, False)
         self.result = None
         self.width = width
         t = app.theme
@@ -508,7 +510,7 @@ class Sheet(tk.Toplevel):
         self.body = outer
         tk.Label(outer, text=title, font=t.font(17, "bold"), fg=t["text"], bg=t["surface"], anchor="w",
                  justify="left", wraplength=width - 48).pack(fill="x")
-        self.protocol("WM_DELETE_WINDOW", lambda: None)
+        self.protocol("WM_DELETE_WINDOW", lambda: self.done(self.esc_value))
         self.esc_value = None
         self.bind("<Escape>", lambda e: self.done(self.esc_value))
 
@@ -528,7 +530,14 @@ class Sheet(tk.Toplevel):
         except Exception:
             pass
         self._clear_scrim()
+        previous = self.previous_focus
         self.destroy()
+        def restore_focus():
+            try:
+                (previous if previous is not None and previous.winfo_exists() else self.app).focus_set()
+            except tk.TclError:
+                pass
+        self.app.after_idle(restore_focus)
 
     def _clear_scrim(self):
         sc = getattr(self, "_scrim", None)
@@ -549,6 +558,7 @@ class Sheet(tk.Toplevel):
         self.geometry(f"{w}x{h}+{x}+{y}")
         self.deiconify()
         try:
+            self.wait_visibility()
             self.lift()
             self.focus_force()
             self.grab_set()
@@ -557,6 +567,19 @@ class Sheet(tk.Toplevel):
         self.wait_window()
         self._clear_scrim()
         return self.result
+
+
+def draw_keys(parent, theme, power):
+    c = tk.Canvas(parent, width=210, height=82, highlightthickness=0, bg=parent.cget("bg"))
+    c.pack()
+    ink = theme["accent_text"]
+    c.create_rectangle(45, 8, 85, 79, outline=theme["text"], width=2)
+    c.create_oval(61, 67, 69, 75, outline=ink, width=2)
+    c.create_line(71, 71, 115, 71, fill=ink)
+    c.create_text(120, 71, text="Home", anchor="w", fill=ink)
+    x, y = (74, 5) if power == "top" else (88, 27)
+    c.create_line(x, y, 115, y, width=3, fill=ink)
+    c.create_text(120, max(y, 10), text="Power", anchor="w", fill=ink)
 
 
 class DfuWizard(Sheet):
@@ -568,7 +591,8 @@ class DfuWizard(Sheet):
         super().__init__(app, T("dfu_title", device=app.dev["name"]), 520)
         self.power = T("power_" + app.dev["power"])
         self.text(T("dfu_intro", device=app.dev["name"], power=self.power))
-        self.part_lbl = tk.Label(self.body, text=T("dfu_part", n=part, purpose=purpose), font=app.theme.font(13, "bold"),
+        draw_keys(self.body, app.theme, app.dev["power"])
+        self.part_lbl = tk.Label(self.body, text=T("dfu_part", n=part, purpose=purpose) if part else purpose, font=app.theme.font(13, "bold"),
                                  fg=app.theme["accent_text"], bg=app.theme["surface"], anchor="w")
         self.part_lbl.pack(fill="x", pady=(10, 0))
         self.status_lbl = tk.Label(self.body, text=T("dfu_live_none"), font=app.theme.font(12, "bold"),
@@ -577,7 +601,7 @@ class DfuWizard(Sheet):
         self.plan_lbl = tk.Label(self.body, text=T("dfu_plan"), font=app.theme.font(12), fg=app.theme["text2"],
                                  bg=app.theme["surface"], anchor="w", justify="left", wraplength=460)
         self.plan_lbl.pack(fill="x", pady=(6, 0))
-        self.PHASES = [(3, T("dfu_p1"), T("dfu_p1h")), (10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
+        self.PHASES = [(10, T("dfu_p2"), T("dfu_p2h")), (10, T("dfu_p3"), T("dfu_p3h"))]
         self.dyn = tk.Frame(self.body, bg=app.theme["surface"])
         self.dyn.pack(fill="x", pady=(12, 0))
         self.phase = self.hint = self.cv = None
@@ -833,9 +857,9 @@ class App(tk.Tk):
         self.minsize(860, 620)
         self.configure(bg=self.theme["bg"])
         self.q = queue.Queue()
-        self.logpath = os.path.join(ROOT, "work", "manager.log")
-        os.makedirs(os.path.dirname(self.logpath), exist_ok=True)
+        self.logpath = os.path.join(STATE_DIR, "manager.log")
         try:
+            os.makedirs(os.path.dirname(self.logpath), exist_ok=True)
             open(self.logpath, "w").close()
         except OSError:
             pass
@@ -946,12 +970,12 @@ class App(tk.Tk):
                 mode = device_mode()
             except Exception:
                 mode = None
-            if mode in ("dfu", "recovery"):
+            # The picker is read-only; do not interfere with Finder before an active user-approved flow.
+            if mode in ("dfu", "recovery") and self.st.running():
                 pause_finder_discovery()
-                close_finder_windows()
                 if self._dev_last_mode is None:
                     self.bring_to_front()
-            elif _finder_paused and self._dev_last_mode in ("dfu", "recovery"):
+            elif _finder_paused:
                 resume_finder_discovery()
             self._dev_last_mode = mode
             time.sleep(0.8)
@@ -1031,8 +1055,9 @@ class App(tk.Tk):
     def _build_gate(self):
         th = self.theme
         self._gate_deps = None
+        self._workspace_busy = False
         self._gate_details = False
-        wrap = tk.Frame(self.container, bg=th["bg"])
+        wrap = tk.Frame(self._scroll_page(), bg=th["bg"])
         wrap.pack(fill="both", expand=True, padx=40, pady=28)
         top = tk.Frame(wrap, bg=th["bg"])
         top.pack(fill="x")
@@ -1046,18 +1071,24 @@ class App(tk.Tk):
         bottom = tk.Frame(wrap, bg=th["bg"])
         bottom.pack(fill="x", pady=(14, 0))
         self._gate_hint = self._lbl(bottom, "", 12, "normal", "text2")
-        self._gate_hint.pack(side="left")
-        self._gate_go = ui.RoundButton(bottom, th, self.T("gate_continue"), self._gate_continue, "primary")
-        self._gate_go.pack(side="right")
-        self._gate_again = ui.RoundButton(bottom, th, self.T("gate_check_again"), self._refresh_gate, "secondary")
-        self._gate_again.pack(side="right", padx=(0, 8))
-        self._gate_det = ui.RoundButton(bottom, th, self.T("details_show_gate"), self._toggle_gate_details, "quiet")
-        self._gate_det.pack(side="right", padx=(0, 8))
-        self._gate_help = ui.RoundButton(bottom, th, self.T("gate_device_help"), self._gate_device_help, "secondary")
-        self._gate_help.pack(side="left", padx=(8, 0))
+        self._gate_hint.pack(fill="x", pady=(0, 8))
+        controls = tk.Frame(bottom, bg=th["bg"])
+        controls.pack(fill="x")
+        for column in (0, 1):
+            controls.columnconfigure(column, weight=1, uniform="gate")
+        self._gate_help = ui.RoundButton(controls, th, self.T("gate_device_help"), self._gate_device_help, "secondary", height=44)
+        self._gate_help.grid(row=0, column=0, sticky="ew", padx=(0, 4), pady=4)
+        self._gate_det = ui.RoundButton(controls, th, self.T("details_show_gate"), self._toggle_gate_details, "quiet", height=44)
+        self._gate_det.grid(row=0, column=1, sticky="ew", padx=(4, 0), pady=4)
+        self._gate_again = ui.RoundButton(controls, th, self.T("gate_check_again"), self._refresh_gate, "secondary", height=44)
+        self._gate_again.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=4)
+        self._gate_go = ui.RoundButton(controls, th, self.T("gate_continue"), self._gate_continue, "primary", height=44)
+        self._gate_go.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=4)
         self._refresh_gate()
 
     def _refresh_gate(self):
+        if self._workspace_busy or any(d.busy for d in (self._gate_deps or [])):
+            return
         for w in self._gate_list.winfo_children():
             w.destroy()
         self._gate_rows = {}
@@ -1080,6 +1111,7 @@ class App(tk.Tk):
         tk.Label(left, text=self._dep_name(dep.key), font=th.font(13, "bold"), fg=th["text"], bg=th["surface"], anchor="w").pack(fill="x")
         detail = tk.Label(left, text="", font=th.font(12), fg=th["text2"], bg=th["surface"], anchor="w", justify="left", wraplength=620)
         detail.pack(fill="x")
+        left.bind("<Configure>", lambda event: detail.configure(wraplength=max(100, event.width - 4)))
         right = tk.Frame(row, bg=th["surface"])
         right.pack(side="right")
         data = {"row": row, "icon": icon, "detail": detail, "right": right, "dep": dep}
@@ -1105,13 +1137,32 @@ class App(tk.Tk):
             detail = detail + " · " + dep.raw
         if dep.busy:
             ui.draw_icon(c, 1, 1, "clock", th["accent"])
-            data["detail"].config(text=self.T("installing"), fg=th["accent_text"])
-            ui.RoundButton(right, th, self.T("installing"), None, "secondary").set_enabled(False)
+            timer = tk.Label(right, bg=th["surface"], fg=th["accent_text"], font=th.font(12, "bold"))
+            timer.pack(side="right")
+            def tick():
+                if not dep.busy:
+                    return
+                seconds = int(time.monotonic() - dep.started_at)
+                rows = list(self._gate_rows.values())
+                done = sum(bool(row["dep"].ok) for row in rows)
+                timer.config(text=f"{seconds // 60:02}:{seconds % 60:02}")
+                status = f"{done}/{len(rows)} mục đã sẵn sàng" if self.st.lang == "vi" else f"{done}/{len(rows)} items ready"
+                data["detail"].config(text=f"{self.T('installing')} · {status}", fg=th["accent_text"])
+                timer.after(1000, tick)
+            tick()
             return
         if dep.state == "wait":
             ui.draw_icon(c, 1, 1, "info", th["accent_text"])
             data["detail"].config(text=detail, fg=th["text2"])
             tk.Label(right, text=self.T("gate_wait_device"), font=th.font(12, "bold"), fg=th["text2"], bg=th["surface"]).pack(side="right")
+            return
+        if dep.key == "disk":
+            ui.draw_icon(c, 1, 1, "check" if dep.ok else "warning", th["ok"] if dep.ok else th["warn"])
+            data["detail"].config(text=detail, fg=th["text2"])
+            self._gate_change = ui.RoundButton(right, th, "Đổi ổ / thư mục" if self.st.lang == "vi" else "Change drive / folder",
+                                               self._choose_workspace, "secondary", height=44)
+            self._gate_change.pack(side="right")
+            self._gate_change.set_enabled(not self._workspace_busy and not any(d.busy for d in (self._gate_deps or [])))
             return
         if dep.ok:
             ui.draw_icon(c, 1, 1, "check", th["ok"])
@@ -1122,15 +1173,20 @@ class App(tk.Tk):
             data["detail"].config(text=detail, fg=th["text2"])
             if dep.fix:
                 lbl = self.T("retry") if getattr(self, "_gate_last_fail", None) == dep.key else self.T("install")
-                ui.RoundButton(right, th, lbl, lambda d=dep: self._run_gate_fix(d), "secondary").pack(side="right")
+                button = ui.RoundButton(right, th, lbl, lambda d=dep: self._run_gate_fix(d), "secondary")
+                button.pack(side="right")
+                button.set_enabled(not any(d.busy for d in (self._gate_deps or [])))
             else:
                 tk.Label(right, text=self.T("gate_missing"), font=th.font(12, "bold"), fg=th["warn"], bg=th["surface"]).pack(side="right")
 
     def _run_gate_fix(self, dep):
-        if dep.busy:
+        if dep.busy or any(d.busy for d in (self._gate_deps or [])):
             return
+        dep.started_at = time.monotonic()
         dep.busy = True
-        self._paint_gate_row(self._gate_rows[dep.key])
+        for data in self._gate_rows.values():
+            self._paint_gate_row(data)
+        self._update_gate()
 
         def work():
             try:
@@ -1153,7 +1209,8 @@ class App(tk.Tk):
         if not hasattr(self, "_gate_go") or self._gate_deps is None:
             return
         bad = [d for d in self._gate_deps if d.blocking and not d.ok]
-        any_busy = any(d.busy for d in self._gate_deps)
+        any_busy = self._workspace_busy or any(d.busy for d in self._gate_deps)
+        self._gate_again.set_enabled(not any_busy)
         if bad:
             self._gate_hint.config(text=self.T("gate_wait", n=len(bad)))
             self._gate_go.set_enabled(False)
@@ -1161,8 +1218,93 @@ class App(tk.Tk):
             self._gate_hint.config(text="")
             self._gate_go.set_enabled(not any_busy)
 
+    def _choose_workspace(self):
+        if self._workspace_busy or any(d.busy for d in (self._gate_deps or [])):
+            return
+        vi = self.st.lang == "vi"
+        selected = filedialog.askdirectory(parent=self, initialdir=ROOT, mustexist=True,
+                  title="Chọn thư mục trên ổ làm việc" if vi else "Choose a folder on the work drive")
+        if not selected:
+            return
+        try:
+            status = workspace.inspect(selected)
+        except OSError:
+            status = None
+        th = self.theme
+        if not status or not status["ready"]:
+            d = Sheet(self, "Chưa thể dùng thư mục này" if vi else "Folder unavailable", 510)
+            if not status:
+                msg = "Không kiểm tra được ổ." if vi else "Unable to check the drive."
+            elif vi:
+                msg = f"Còn trống {status['free']:.1f} GB, cần ít nhất 30 GB."
+                msg += f" Cần dọn thêm {status['need']:.1f} GB hoặc đổi ổ." if status["need"] > 0 else ""
+                msg += " Không ghi được vào thư mục; hãy chọn nơi khác." if not status["writable"] else ""
+            else:
+                msg = f"{status['free']:.1f} GiB free; 30 GiB required. Free {status['need']:.1f} GiB or change drives."
+                if not status["writable"]: msg += " This folder is not writable."
+            d.text(selected + "\n" + msg)
+            ui.RoundButton(d.row(), th, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+            d.show()
+            return
+        d = Sheet(self, "Tạo khu làm việc mới" if vi else "Create a new workspace", 540)
+        msg = (f"{selected}\nCòn trống {status['free']:.1f} GB; đã thử ghi được. "
+               "App chỉ tạo thư mục mới và sao chép mã nguồn, không chuyển hoặc xoá file cũ. "
+               "Nếu ổ không hỗ trợ liên kết tệp (exFAT), app sẽ tạo một file ảnh APFS mới, không định dạng ổ.")
+        if not vi:
+            msg = (f"{selected}\n{status['free']:.1f} GiB free and writable. "
+                   "Create a new folder with source files only. No old data is moved or deleted. "
+                   "On exFAT, a new APFS disk image is created without formatting the drive.")
+        d.text(msg)
+        row = d.row()
+        ui.RoundButton(row, th, "Tạo và mở" if vi else "Create and open", lambda: d.done(True), "primary").pack(side="right")
+        ui.RoundButton(row, th, self.T("cancel"), lambda: d.done(False), "quiet").pack(side="right", padx=8)
+        if not d.show():
+            return
+        self._workspace_busy = True
+        self._gate_go.set_enabled(False)
+        self._gate_again.set_enabled(False)
+        self._gate_change.set_enabled(False)
+        self._gate_hint.config(text="Đang tạo khu làm việc mới…" if vi else "Creating new workspace…")
+        kit = kit_dir_from_config()
+        def worker():
+            try:
+                dest = workspace.create(ROOT, selected, allow_image=True)
+                self._ui(lambda: self._open_workspace(dest, kit))
+            except Exception as exc:
+                message = str(exc)
+                self._ui(lambda: self._workspace_failed(message))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _workspace_failed(self, message):
+        self._workspace_busy = False
+        self._refresh_gate()
+        d = Sheet(self, "Không tạo được khu làm việc" if self.st.lang == "vi" else "Workspace creation failed", 500)
+        d.text(message)
+        ui.RoundButton(d.row(), self.theme, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+        d.show()
+
+    def _open_workspace(self, dest, kit):
+        env = dict(os.environ)
+        for key in ("IOS6_MANAGER_SCREEN", "IOS6_MANAGER_DEMO", "IOS6_MANAGER_DEVICE", "IOS6_MANAGER_STATE_DIR", "IOS6_MANAGER_DETAILS"):
+            env.pop(key, None)
+        env["KIT"] = kit
+        try:
+            langfile = dest / "work" / "manager_lang"
+            langfile.write_text(self.st.lang)
+            subprocess.Popen([sys.executable, str(dest / "manager" / "ios6_manager.py")],
+                             cwd=dest, env=env, start_new_session=True)
+        except OSError as exc:
+            self._workspace_failed(str(exc))
+            return
+        self._workspace_busy = False
+        self._close()
+
     def _gate_continue(self):
-        if any(d.blocking and not d.ok for d in (self._gate_deps or [])):
+        if self._workspace_busy or any(d.blocking and not d.ok for d in (self._gate_deps or [])):
+            return
+        # Re-check right before leaving the gate; free capacity can change after the last scan.
+        if not gatemod._disk_dep(ROOT, None).ok:
+            self._refresh_gate()
             return
         self.st.screen = "picker"
         self._render()
@@ -1189,6 +1331,7 @@ class App(tk.Tk):
             d.text(self.T("gate_device_recovery").format(model=model or self.T("gate_unknown_device")))
         else:
             d.text(self.T("gate_device_none"))
+        draw_keys(d.body, th, "top")
         tk.Label(d.body, text=self.T("gate_device_steps"), font=th.font(13), fg=th["text"], bg=th["surface"],
                  anchor="w", justify="left", wraplength=440).pack(fill="x", pady=(10, 0))
         row = d.row()
@@ -1196,9 +1339,82 @@ class App(tk.Tk):
         d.show()
 
     # ==================================================================== picker screen
+    def _scroll_page(self, **pack):
+        frame = tk.Frame(self.container, bg=self.theme["bg"])
+        frame.pack(fill="both", expand=True, **pack)
+        view = tk.Canvas(frame, highlightthickness=0, bg=self.theme["bg"])
+        bar = tk.Scrollbar(frame, command=view.yview)
+        bar.pack(side="right", fill="y")
+        view.configure(yscrollcommand=bar.set)
+        view.pack(fill="both", expand=True)
+        page = tk.Frame(view, bg=self.theme["bg"])
+        item = view.create_window(0, 0, window=page, anchor="nw")
+        page.bind("<Configure>", lambda e: view.configure(scrollregion=view.bbox("all")))
+        view.bind("<Configure>", lambda e: view.itemconfigure(item, width=e.width))
+
+        def wheel(event):
+            if str(event.widget).startswith(str(page)) and not isinstance(event.widget, tk.Text):
+                view.yview_scroll(-int(event.delta), "units")
+        handle = self.bind("<MouseWheel>", wheel, add="+")
+        def reveal(event):
+            if not str(event.widget).startswith(str(page)):
+                return
+            view.update_idletasks()
+            height = max(1, page.winfo_height())
+            top = event.widget.winfo_rooty() - page.winfo_rooty()
+            bottom = top + event.widget.winfo_height()
+            y = view.canvasy(0)
+            if top < y:
+                view.yview_moveto(max(0, top - 8) / height)
+            elif bottom > y + view.winfo_height():
+                view.yview_moveto(max(0, bottom - view.winfo_height() + 8) / height)
+        focus_handle = self.bind("<FocusIn>", reveal, add="+")
+        def cleanup(event):
+            if event.widget is view:
+                self.unbind("<MouseWheel>", handle)
+                self.unbind("<FocusIn>", focus_handle)
+        view.bind("<Destroy>", cleanup)
+        page.scroll_view = view
+        return page
+
+    def _guide(self):
+        vi = self.st.lang == "vi"
+        d = Sheet(self, "Hướng dẫn iPhone 5s" if vi else "iPhone 5s guide", 540)
+        th = self.theme
+        chapters = [
+            ("USB", "Cắm cáp USB trực tiếp. Kiểm tra tên máy trước khi chọn thẻ. Sao lưu trước khi cài vì máy sẽ bị xoá." if vi else
+             "Connect directly over USB. Check the device name. Back up before installing as this erases the phone."),
+            ("DFU", self.T("dfu_plan")),
+            ("Cài đặt" if vi else "Install", "Cài mới cần ba lượt DFU. Lượt 1 kiểm tra và ghi phân vùng. Lượt 2 ghi iOS. Lượt 3 khởi động lần đầu." if vi else
+             "Three DFU sessions for installation. Check and partition, write iOS, then boot for the first time."),
+            ("Mở lại" if vi else "Restart", "Mỗi lần bật lại cần một lượt DFU riêng. Mở Manager từ thư mục dự án bằng lệnh sau rồi chọn Khởi động iOS 6." if vi else
+             "Each cold boot needs its own DFU session. Run this in the project folder and choose Boot iOS 6.")
+        ]
+        nav = d.row()
+        draw_keys(d.body, th, "top")
+        body = tk.Text(d.body, height=6, width=46, wrap="word", font=th.font(13),
+                       bg=th["surface"], fg=th["text"], selectbackground=th["accent"],
+                       selectforeground=th["on_accent"], relief="flat")
+        body.pack(fill="x", pady=10)
+        def select(index):
+            body.config(state="normal")
+            body.delete("1.0", "end")
+            body.insert("end", chapters[index][1] + ("\n\n./launch.sh" if index == 3 else ""))
+            body.config(state="disabled")
+        for i, (title, _) in enumerate(chapters):
+            ui.RoundButton(nav, th, title, lambda n=i: select(n), "secondary").pack(side="left", padx=3)
+        select(0)
+        actions = d.row()
+        def copy_command():
+            d.clipboard_clear()
+            d.clipboard_append("./launch.sh")
+        ui.RoundButton(actions, th, "Sao chép lệnh mở app" if vi else "Copy launch command", copy_command, "secondary").pack(side="left")
+        ui.RoundButton(actions, th, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
+        d.show()
+
     def _build_picker(self):
         th = self.theme
-        wrap = tk.Frame(self.container, bg=th["bg"])
+        wrap = tk.Frame(self._scroll_page(), bg=th["bg"])
         wrap.pack(fill="both", expand=True, padx=40, pady=28)
         top = tk.Frame(wrap, bg=th["bg"])
         top.pack(fill="x")
@@ -1207,6 +1423,26 @@ class App(tk.Tk):
         ui.RoundButton(top, th, self.T("settings"), self._open_settings, "quiet").pack(side="right", padx=(0, 8))
         self._lbl(wrap, self.T("pick_title"), 22, "bold").pack(fill="x", pady=(20, 0))
         self._lbl(wrap, self.T("pick_sub"), 13, "normal", "text2", wrap=760).pack(fill="x", pady=(4, 12))
+        vi = self.st.lang == "vi"
+        ui.RoundButton(top, th, "Hướng dẫn 5s" if vi else "5s guide", self._guide, "quiet").pack(side="right", padx=8)
+        live = self._lbl(wrap, "", 13, "bold", "accent_text")
+        live.pack(fill="x")
+        def refresh_info(info):
+            if info:
+                name = " · ".join(info[k] for k in ("name", "product", "model", "mode") if info.get(k))
+                live.config(text=("Đang cắm " if vi else "Connected ") + name)
+            else:
+                live.config(text="Chưa thấy máy ở Recovery hoặc DFU" if vi else "No Recovery or DFU device detected")
+            live.after(2500, poll)
+        def poll():
+            def read():
+                result = detected_device()
+                self.q.put(("call", lambda: refresh_info(result) if live.winfo_exists() else None))
+            threading.Thread(target=read, daemon=True).start()
+        poll()
+        self._lbl(wrap, "Recovery là chế độ khôi phục có hình cáp. DFU là chế độ nạp phần mềm với màn hình đen." if vi else
+                  "Recovery shows a cable. DFU loads firmware with a black screen.", 12, wrap=730).pack(fill="x", pady=6)
+        draw_keys(wrap, th, "top")
         grid = tk.Frame(wrap, bg=th["bg"])
         grid.pack(fill="x")
         mains = [d for d in DEVICES if d["source"] != "lik"]
@@ -1271,34 +1507,35 @@ class App(tk.Tk):
             return self.T("btn_lik_sshrd")
         return self.T("boot_phone")
 
-    def _device_gate(self):
+    def _device_gate(self, selected=None):
         """Before Cài/Boot: show which device is connected, block a mismatch, decline unsupported models."""
+        dev = selected or self.dev
         info = detected_device()
         known = {d["model"].split(" / ")[0]: d for d in DEVICES}
         if info is None:
             return True
         prod = info.get("product", "")
         model = info.get("model", "")
-        parts = [x.strip() for x in self.dev["model"].split(" / ")]
+        parts = [x.strip() for x in dev["model"].split(" / ")]
         want = parts[0]
         want_model = parts[1] if len(parts) > 1 else ""
-        if not prod or prod == want or (want_model and model == want_model):
+        if (not prod or prod == want) and (not model or not want_model or model.lower() == want_model.lower()):
             return True
-        if self.dev["source"] == "lik":
+        if dev["source"] == "lik":
             return True
-        if "iPod" in info.get("name", "") or prod in known:
+        if selected or "iPod" in info.get("name", "") or prod in known:
             other = known.get(prod)
             nm = other["name"] if other else info.get("name")
             d = Sheet(self, self.T("dev_mismatch_title"), 500)
             d.esc_value = False
-            d.text(self.T("dev_mismatch_text", got=f"{info.get('name') or prod} ({prod})", want=f"{self.dev['name']} ({want})"))
+            d.text(self.T("dev_mismatch_text", got=f"{info.get('name') or prod} ({prod} {model})", want=f"{dev['name']} ({dev['model']})"))
             row = d.row()
             ui.RoundButton(row, th := self.theme, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
             d.show()
             return False
         d = Sheet(self, self.T("unsupported_title"), 500)
         d.esc_value = False
-        d.text(self.T("unsupported_text", got=f"{info.get('name') or prod} ({prod})"))
+        d.text(self.T("unsupported_text", got=f"{info.get('name') or prod} ({prod} {model})"))
         row = d.row()
         ui.RoundButton(row, self.theme, self.T("ok"), lambda: d.done(True), "primary").pack(side="right")
         d.show()
@@ -1335,8 +1572,7 @@ class App(tk.Tk):
         self._side.pack(side="left", fill="y")
         self._side.pack_propagate(False)
         self._build_sidebar()
-        main = tk.Frame(self.container, bg=th["bg"])
-        main.pack(side="left", fill="both", expand=True)
+        main = self._scroll_page(side="left")
         head = tk.Frame(main, bg=th["bg"])
         head.pack(fill="x", padx=28, pady=(20, 0))
         self._head_top = tk.Frame(head, bg=th["bg"])
@@ -1353,11 +1589,16 @@ class App(tk.Tk):
         self._sub_lbl = tk.Label(head, text="", font=th.font(13), fg=th["text2"], bg=th["bg"], anchor="w",
                                  justify="left", wraplength=620)
         self._sub_lbl.pack(fill="x", pady=(2, 0))
+        def wrap_header(event):
+            width = max(120, event.width - 4)
+            self._title_lbl.configure(wraplength=width)
+            self._sub_lbl.configure(wraplength=width)
+        head.bind("<Configure>", wrap_header)
         self._bar_wrap = tk.Frame(head, bg=th["bg"])
         self._bar = ui.ProgressBar(self._bar_wrap, th, height=8)
-        self._bar.pack(side="left", fill="x", expand=True, pady=8)
-        self._pct_lbl = tk.Label(self._bar_wrap, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], width=26, anchor="e")
-        self._pct_lbl.pack(side="right", padx=(8, 0))
+        self._bar.pack(side="top", fill="x", expand=True, pady=8)
+        self._pct_lbl = tk.Label(self._bar_wrap, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], anchor="w", justify="left", wraplength=500)
+        self._pct_lbl.pack(side="bottom", fill="x")
         self._info = tk.Frame(main, bg=th["bg"])
         self._info.pack(fill="x", padx=28, pady=(14, 0))
         self._build_info_card()
@@ -1365,19 +1606,23 @@ class App(tk.Tk):
         self._actions.pack(fill="x", padx=28, pady=(12, 0))
         self._run_lbl = tk.Label(self._actions, text="", font=th.font(12, "bold"), fg=th["accent_text"], bg=th["bg"], anchor="w")
         self._btn_boot = ui.RoundButton(self._actions, th, self._boot_label(), self._do_boot, "secondary")
-        self._btn_boot.pack(side="left", padx=(0, 8))
+        self._btn_boot.pack(side="top", anchor="w", pady=(0, 6))
         self._btn_main = ui.RoundButton(self._actions, th, self._main_label(), self._do_main, "primary")
-        self._btn_main.pack(side="left")
+        self._btn_main.pack(side="top", anchor="w")
         self._btn_stop = ui.RoundButton(self._actions, th, self.T("stop_safe"), self._stop, "secondary")
         self._erase_card = tk.Frame(main, bg=th["danger_soft"], highlightthickness=1, highlightbackground=th["danger"], padx=14, pady=10)
         self._erase_card.pack(fill="x", padx=28, pady=(10, 0))
-        ec = tk.Canvas(self._erase_card, width=18, height=18, bg=th["danger_soft"], highlightthickness=0)
-        ec.pack(side="left")
+        erow = tk.Frame(self._erase_card, bg=th["danger_soft"])
+        erow.pack(fill="x")
+        ec = tk.Canvas(erow, width=18, height=18, bg=th["danger_soft"], highlightthickness=0)
+        ec.pack(side="left", anchor="n")
         ui.draw_icon(ec, 1, 1, "warning", th["danger"])
-        tk.Label(self._erase_card, text=self.T("erase_warn", device=self.dev["name"]), font=th.font(12), fg=th["text"],
-                 bg=th["danger_soft"], anchor="w", justify="left", wraplength=430).pack(side="left", padx=(10, 0), fill="x", expand=True)
-        self._btn_erase = ui.RoundButton(self._erase_card, th, self.T("erase_btn"), self._do_main, "danger", height=32)
-        self._btn_erase.pack(side="right")
+        warning = tk.Label(erow, text=self.T("erase_warn", device=self.dev["name"]), font=th.font(12), fg=th["text"],
+                           bg=th["danger_soft"], anchor="w", justify="left", wraplength=420)
+        warning.pack(side="left", padx=(10, 0), fill="x", expand=True)
+        erow.bind("<Configure>", lambda event: warning.configure(wraplength=max(120, event.width - 32)))
+        self._btn_erase = ui.RoundButton(self._erase_card, th, self.T("erase_btn"), self._do_main, "danger", height=44)
+        self._btn_erase.pack(anchor="w", pady=(10, 0))
         self._grid_wrap = tk.Frame(main, bg=th["bg"])
         self._grid_wrap.pack(fill="x", padx=28, pady=(14, 0))
         self._grid_title = tk.Label(self._grid_wrap, text=self.T("one_step"), font=th.font(13, "bold"), fg=th["text"], bg=th["bg"], anchor="w")
@@ -1388,9 +1633,10 @@ class App(tk.Tk):
         self._grid.pack(fill="x")
         for c in range(3):
             self._grid.columnconfigure(c, weight=1, uniform="cell")
+        self._device_scroll = main.scroll_view
         foot = tk.Frame(main, bg=th["bg"])
         foot.pack(side="bottom", fill="x", padx=28, pady=(8, 12))
-        self._det_btn = ui.RoundButton(foot, th, self.T("details_show"), self._toggle_details, "quiet")
+        self._det_btn = ui.RoundButton(foot, th, self.T("details_show"), self._toggle_details, "quiet", height=44)
         self._det_btn.pack(anchor="w")
         self._logwrap = tk.Frame(foot, bg=th["log_bg"])
         self._details = tk.Text(self._logwrap, height=6, font=(self.theme.family, 10), bg=th["log_bg"], fg=th["log_fg"],
@@ -1567,7 +1813,10 @@ class App(tk.Tk):
             self._sub_base = ""
             ios_ver = "6.1.4"
             self._title_lbl.config(text=self.T("home_title_dev", ios=ios_ver, device=self.dev["name"]) if self.dev["source"] != "lik" else self.T("legacy_title"))
-            self._sub_lbl.config(text=self.T("home_sub_ready") if st.ready else self.T("home_sub_first"))
+            self._sub_base = self.T("home_sub_ready") if st.ready else self.T("home_sub_first")
+            if self.dev["source"] != "ours":
+                self._sub_base = self.dev["ios"]
+            self._sub_lbl.config(text=self._sub_base)
         # progress bar
         if st.flow is not None and (st.running() or st.mode == "done"):
             if not self._bar_wrap.winfo_ismapped():
@@ -1575,12 +1824,14 @@ class App(tk.Tk):
             if st.pct is not None:
                 self._bar.set(st.pct, False)
                 pct_txt = f"{int(round(st.pct))}%"
-                if st.pct_label:
-                    pct_txt = f"{st.pct_label} {pct_txt}"
+                label = st.pct_label or (st.active_step() or {}).get("label") or st.title
+                pct_txt = f"{pct_txt} · {label}"
                 self._pct_lbl.config(text=pct_txt)
             else:
                 self._bar.set(None, True)
-                self._pct_lbl.config(text="")
+                current = (st.active_step() or {}).get("label") or st.title
+                msg = "Chưa có số phần trăm từ công cụ" if self.st.lang == "vi" else "Tool reports no percentage yet"
+                self._pct_lbl.config(text=f"{current} · {msg}")
         else:
             if self._bar_wrap.winfo_ismapped():
                 self._bar_wrap.pack_forget()
@@ -1603,11 +1854,11 @@ class App(tk.Tk):
         # actions
         running = st.running()
         self._btn_main.set_enabled(not running)
-        self._btn_boot.set_enabled(not running)
+        self._btn_boot.set_enabled(not running and (self.dev["source"] != "ours" or st.ready))
         self._btn_erase.set_enabled(not running)
-        want_main = "secondary" if st.ready else "primary"
+        want_main = "primary"
         want_boot = "primary" if st.ready else "secondary"
-        if getattr(self, "_btn_main_kind", None) != want_main:
+        if (getattr(self, "_btn_main_kind", None), getattr(self, "_btn_boot_kind", None)) != (want_main, want_boot):
             self._btn_main_kind, self._btn_boot_kind = want_main, want_boot
             self._btn_main.set_kind(want_main)
             self._btn_boot.set_kind(want_boot)
@@ -1615,11 +1866,11 @@ class App(tk.Tk):
             step = st.active_step()
             self._run_lbl.config(text=self.T("running_now", what=step["label"] if step else st.title))
             if not self._run_lbl.winfo_ismapped():
-                self._run_lbl.pack(side="left", padx=(0, 8), before=self._btn_boot)
+                self._run_lbl.pack(side="top", anchor="w", pady=(0, 6), before=self._btn_boot)
             if st.stop_label:
                 self._btn_stop.set_text(st.stop_label)
                 if not self._btn_stop.winfo_ismapped():
-                    self._btn_stop.pack(side="left", padx=(8, 0))
+                    self._btn_stop.pack(side="top", anchor="w", pady=(6, 0))
             elif self._btn_stop.winfo_ismapped():
                 self._btn_stop.pack_forget()
         else:
@@ -1647,6 +1898,8 @@ class App(tk.Tk):
         self._cells = []
         if kind == "buttons":
             cells = self._cells_for_dev()
+            if self.dev["source"] == "ours":
+                cells = [cell for cell in cells if cell["key"] != "boot"]
             for i, cell in enumerate(cells):
                 b = ui.RoundButton(self._grid, th, self.T(cell["label"]), cell["action"], "secondary", height=44)
                 b.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0, 8), pady=4)
@@ -1767,6 +2020,14 @@ class App(tk.Tk):
         if self.st.details_open:
             self._logwrap.pack(fill="x", pady=(8, 0))
             self._det_btn.set_text(self.T("details_hide"))
+            def reveal_log():
+                view = self._device_scroll
+                if not view.winfo_exists() or not self.st.details_open:
+                    return
+                view.update_idletasks()
+                view.configure(scrollregion=view.bbox("all"))
+                view.yview_moveto(1.0)
+            self.after(100, reveal_log)
         else:
             self._logwrap.pack_forget()
             self._det_btn.set_text(self.T("details_show"))
@@ -1876,6 +2137,8 @@ class App(tk.Tk):
         if key not in DEV_BY_KEY:
             return
         dev = DEV_BY_KEY[key]
+        if not self._device_gate(dev):
+            return
         if dev["source"] == "skeuse" and not os.path.isdir(os.path.join(skeuse_dir(), "skeuse_installer")):
             self._missing("Skeuse Manager", skeuse_dir(), "SKEUSE_DIR")
             return
@@ -1904,7 +2167,7 @@ class App(tk.Tk):
     def _device_ready(self):
         src = self.dev["source"]
         if src == "ours":
-            return all(os.path.exists(os.path.join(ROOT, "boot", f)) for f in ("iBSS.img4", "iBEC.img4", "kernel.stage3.img4", "DeviceTree.img4"))
+            return all(os.path.exists(os.path.join(ROOT, "boot", f)) for f in ("iBSS.img4", "iBEC.full.img4", "kernel.stage3.img4", "DeviceTree.img4"))
         if src == "skeuse":
             try:
                 with open(os.path.join(skeuse_dir(), "data", "state.json")) as f:
@@ -2058,6 +2321,31 @@ class App(tk.Tk):
         s = line.strip()
         if not s:
             return
+        marker = re.fullmatch(r"MANAGER_PROGRESS\|(\d{1,3})\|([a-z_]+)", s)
+        if marker:
+            labels = {
+                "iboot_patched": ("Đã tạo bộ khởi động", "Bootloader prepared"),
+                "iboot_packaged": ("Đã đóng gói tập tin boot", "Boot files packaged"),
+                "iboot_verified": ("Đã kiểm tra bộ khởi động", "Bootloader verified"),
+                "iboot_done": ("Bộ khởi động sẵn sàng", "Bootloader ready"),
+                "kernel_prepared": ("Đã chuẩn bị nhân hệ thống", "Kernel prepared"),
+                "kernel_checked": ("Đã kiểm tra nhân", "Kernel checked"),
+                "kernel_image": ("Đã đóng gói ảnh nhân hệ thống", "Kernel image packaged"),
+                "rootfs_extracted": ("Đã trích xuất iOS 6", "iOS 6 extracted"),
+                "rootfs_systems": ("Đã chuẩn bị tệp hệ thống nguồn", "Source system files ready"),
+                "rootfs_overlay": ("Đã ghép hệ thống iOS 6", "iOS 6 system combined"),
+                "rootfs_components": ("Đã dựng các thành phần thiết bị", "Device components built"),
+                "rootfs_staged": ("Đã chuẩn bị cây hệ thống", "System tree staged"),
+                "rootfs_done": ("Bộ cài iOS 6 sẵn sàng", "iOS 6 image ready"),
+            }
+            key = marker.group(2)
+            if key in labels:
+                value = min(100, int(marker.group(1)))
+                text = labels[key][0 if self.st.lang == "vi" else 1]
+                label = ("Theo mốc: " if self.st.lang == "vi" else "Milestone: ") + text
+                self._touch_status()
+                self._ui(lambda: self.st.set_status(sub=text, pct=value, pct_label=label))
+            return
         low = s.lower()
         if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
             self._last_failure_kind = "pwn"
@@ -2172,7 +2460,7 @@ class App(tk.Tk):
         self._dfu_hint_open = True
         try:
             step = self.st.active_step()
-            part = 1
+            part = None if self.st.flow == "boot" else 1
             purpose = ""
             if step is not None:
                 m = re.match(r"dfu(\d)", step.get("key", ""))
@@ -2254,6 +2542,8 @@ class App(tk.Tk):
         self._run_single("check", "st_check_storage", "st_check_storage_sub", None, job)
 
     def _one_flash(self):
+        if self.st.running() or not self._device_gate() or not self._confirm_erase_two_layer():
+            return
         def job():
             self._ui(lambda: self.st.set_status(self.T("st_need_dfu"), self.T("st_need_dfu_sub"), mode="wait"))
             if not self._ask_dfu(1, self.T("dfu_step_1")):
@@ -2516,8 +2806,8 @@ class App(tk.Tk):
         if self.st.running():
             return
         st = self.st
-        steps = [("prepare", self.T("btn_prepare"), "prepare", ""), ("dfu", self.T("dfu_part", n=3, purpose=self.T("dfu_step_boot")), "dfu", ""),
-                 ("send", self.T("st_boot"), "boot", ""), ("wait", self.T("st_boot_done"), "boot", "")]
+        steps = [("prepare", self.T("btn_prepare"), "prepare", ""), ("dfu", self.T("dfu_step_boot"), "dfu", ""),
+                 ("send", self.T("st_boot_go"), "boot", ""), ("wait", self.T("st_boot_done"), "boot", "")]
         st.start_flow("boot", steps, self.T("starting"), self.T("starting_sub"))
         st.stop_label = self.T("stop_wait")
         st.emit()
@@ -2533,7 +2823,7 @@ class App(tk.Tk):
             return
         self._ui(lambda: st.mark("prepare", "done"))
         self._ui(lambda: (st.enter("dfu"), st.set_status(self.T("st_boot_dfu"), self.T("st_need_dfu_sub"), mode="wait", stop=self.T("stop_wait"))))
-        if not self._ask_dfu(3, self.T("dfu_step_3")):
+        if not self._ask_dfu(None, self.T("dfu_step_boot")):
             self._ui(lambda: (st.mark("dfu", "err"), st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None), st.finish(False)))
             self._ui(lambda: self._show_retry("st_fail", "st_fail_sub", lambda: self._boot_only()))
             return

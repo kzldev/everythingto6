@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import workspace
 
 
 def _gib(path):
@@ -65,17 +66,19 @@ def _brew():
 
 
 def _disk_dep(root, vi):
-    free = _gib(root)
-    built = os.path.isfile(os.path.join(root, "work", "rootfs", "image", "root.tar"))
-    need = 5 if built else 30
-    basis = ("đã có ảnh build ~17 GB" if built else "IPSW 5,3 GB + ảnh build ~17 GB + dư địa")
-    if free is None:
-        return Dep("disk", vi["missing"] if vi else "not found", ok=False)
-    if free >= need:
-        return Dep("disk", f"Còn trống {free:.1f} GB — cần tối thiểu {need} GB ({basis})",
-                   raw=f"free={free:.1f} GiB need={need} GiB", ok=True)
-    return Dep("disk", f"Chỉ còn {free:.1f} GB — cần tối thiểu {need} GB ({basis}); hãy dọn thêm {need - free:.1f} GB",
-               raw=f"free={free:.1f} GiB need={need} GiB", ok=False)
+    try:
+        status = workspace.inspect(root, backing=workspace.backing_directory(root))
+    except OSError:
+        return Dep("disk", "Không kiểm tra được ổ làm việc. Hãy đổi ổ/thư mục.", ok=False)
+    location = f"Ổ đang dùng: {status['volume']} · {status['path']}"
+    capacity = f"Còn trống {status['free']:.1f} GB — cần ít nhất 30 GB."
+    if not status["writable"]:
+        detail = f"{location}\n{capacity} Không ghi được. Hãy chọn thư mục khác."
+    elif status["need"] > 0:
+        detail = f"{location}\n{capacity} Cần dọn thêm {status['need']:.1f} GB hoặc đổi ổ."
+    else:
+        detail = f"{location}\n{capacity} Đã kiểm tra ghi được."
+    return Dep("disk", detail, raw=f"free={status['free']:.1f} GiB writable={status['writable']}", ok=status["ready"])
 
 
 def _usb_dep(irc, vi):

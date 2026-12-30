@@ -1,6 +1,10 @@
 #!/bin/sh
 # Builds ios6-manager.tar.gz (+ .sha256) for a GitHub release, with a ready-to-open macOS app bundle.
 set -e
+case "${1:-}" in
+  ""|--mac-only) ;;
+  *) echo "Usage: $0 [--mac-only]" >&2; exit 2 ;;
+esac
 cd "$(dirname "$0")"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
@@ -8,6 +12,13 @@ git archive HEAD | tar -x -C "$STAGE"
 APP="$STAGE/iOS 6 Manager.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ios6-manager"
 git archive HEAD | tar -x -C "$APP/Contents/Resources/ios6-manager"
+RES="$APP/Contents/Resources/ios6-manager"
+test -x "$RES/launch.sh"
+test -f "$RES/manager/workspace.py"
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  test -f "$RES/$file" || { echo "Missing workspace source in Mac artifact: $file" >&2; exit 1; }
+done < "$RES/manager/workspace-files.txt"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -41,6 +52,7 @@ rm -f ios6-manager.dmg ios6-manager.dmg.sha256
 hdiutil create -volname "iOS 6 Manager" -srcfolder "$DMG" -fs HFS+ -format UDZO -ov ios6-manager.dmg >/dev/null
 shasum -a 256 ios6-manager.dmg > ios6-manager.dmg.sha256
 cat ios6-manager.dmg.sha256
+[ "${1:-}" != "--mac-only" ] || exit 0
 # Linux: the same tree (Python Tk manager, launch.sh) with a desktop entry.
 LIN=$(mktemp -d)
 trap 'rm -rf "$STAGE" "$DMG" "$LIN"' EXIT

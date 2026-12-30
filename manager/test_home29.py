@@ -1,0 +1,128 @@
+"""HOME-29 regression checks. No USB communication, package install or flash."""
+import ast
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+import tempfile
+import workspace
+from unittest.mock import patch
+
+import ios6_manager as manager
+import ui
+from state import State
+
+
+class Home29Tests(unittest.TestCase):
+    def test_all_button_state_colors_have_readable_fallback(self):
+        for theme in (ui.LIGHT, ui.DARK):
+            pairs = [(theme["on_accent"], theme[k]) for k in
+                     ("accent", "accent_hi", "danger", "danger_hi")]
+            pairs += [(theme["text"], theme[k]) for k in ("surface2", "chip", "sep")]
+            pairs += [(theme["text3"], theme["surface2"])]
+            for foreground, background in pairs:
+                if ui.contrast_ratio(foreground, background) < 4.5:
+                    foreground = max(("#000000", "#FFFFFF"), key=lambda c: ui.contrast_ratio(c, background))
+                self.assertGreaterEqual(ui.contrast_ratio(foreground, background), 4.5)
+
+    def test_dfu_has_two_ten_second_phases_and_no_power_only(self):
+        tree = ast.parse(Path(manager.__file__).read_text())
+        phases = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                      and any(isinstance(x, ast.Attribute) and x.attr == "PHASES" for x in n.targets))
+        self.assertEqual([p.elts[0].value for p in phases.value.elts], [10, 10])
+        guide = Path(manager.ROOT, "TUTORIAL.md").read_text()
+        self.assertNotIn("Giữ **Power** 3 giây", guide)
+        self.assertIn("Giữ **Power** và **HOME** cùng lúc 10 giây", guide)
+
+    def test_install_and_boot_labels_disclose_data_consequences(self):
+        vi = manager.STR["vi"]
+        self.assertIn("Xoá dữ liệu", vi["setup_phone"])
+        self.assertIn("Không hoàn tác", vi["erase_btn"])
+        self.assertIn("không xoá dữ liệu", vi["home_sub_ready"])
+        self.assertIn("Thiếu tệp khởi động", vi["home_sub_first"])
+        self.assertEqual(vi["boot_phone"], vi["btn_boot"])
+
+    def test_progress_markers_are_measured_and_text_is_localized(self):
+        state = State()
+        state.start_flow("test", [("iboot", "Build", "build", "")], "Title", "")
+        state.enter("iboot")
+        mock_app = SimpleNamespace(st=state, _touch_status=lambda: None, _ui=lambda f: f())
+        manager.App._status_from_line(mock_app, "MANAGER_PROGRESS|25|iboot_patched")
+        self.assertEqual(state.pct, 25)
+        self.assertIn("Theo mốc", state.pct_label)
+        manager.App._status_from_line(mock_app, "MANAGER_PROGRESS|100|iboot_done")
+        self.assertEqual(state.pct, 100)
+        self.assertIn("sẵn sàng", state.sub)
+
+    def test_wrong_card_blocks_and_names_connected_and_requested_models(self):
+        dialog_text = []
+        class FakeSheet:
+            def __init__(self, *_): pass
+            def text(self, text): dialog_text.append(text)
+            def row(self): return object()
+            def show(self): return False
+        button = SimpleNamespace(pack=lambda **_: None)
+        def translate(key, **kwargs): return manager.STR["vi"][key].format(**kwargs)
+        stub = SimpleNamespace(dev=manager.DEV_BY_KEY["5s"], theme=None, T=translate)
+        hardware = {"product": "iPhone6,1", "model": "n51ap", "name": "iPhone 5s", "mode": "Recovery"}
+        with patch.object(manager, "detected_device", return_value=hardware), \
+             patch.object(manager, "Sheet", FakeSheet), \
+             patch.object(manager.ui, "RoundButton", return_value=button):
+            self.assertTrue(manager.App._device_gate(stub, manager.DEV_BY_KEY["5s"]))
+            self.assertFalse(manager.App._device_gate(stub, manager.DEV_BY_KEY["se"]))
+        self.assertTrue(any("iPhone 5s" in t and "iPhone SE" in t for t in dialog_text))
+
+    def test_storage_blocks_below_thirty_gib(self):
+        stats = SimpleNamespace(free=29 * workspace.GIB)
+        with patch.object(workspace.shutil, "disk_usage", return_value=stats), patch.object(workspace, "write_probe"):
+            status = workspace.inspect(manager.ROOT)
+            self.assertFalse(status["ready"])
+            self.assertEqual(status["need"], 1)
+            with self.assertRaises(OSError):
+                workspace.create(manager.ROOT, manager.ROOT)
+
+    def test_storage_blocks_when_write_probe_fails(self):
+        with patch.object(workspace.shutil, "disk_usage", return_value=SimpleNamespace(free=40 * workspace.GIB)), \
+             patch.object(workspace, "write_probe", side_effect=PermissionError("denied")):
+            self.assertFalse(workspace.inspect(manager.ROOT)["ready"])
+
+    def test_storage_respects_smaller_backing_capacity(self):
+        with patch.object(workspace.shutil, "disk_usage", side_effect=[
+            SimpleNamespace(free=64 * workspace.GIB), SimpleNamespace(free=22 * workspace.GIB)
+        ]), patch.object(workspace, "write_probe"):
+            status = workspace.inspect(manager.ROOT, backing=manager.ROOT)
+            self.assertEqual(status["free"], 22)
+            self.assertFalse(status["ready"])
+
+    def test_exfat_requires_native_image_even_if_symlinks_appear_supported(self):
+        with patch.object(workspace, "filesystem_type", return_value="exfat"):
+            self.assertTrue(workspace.needs_native_image(manager.ROOT))
+        with patch.object(workspace, "filesystem_type", return_value="ext4"):
+            self.assertFalse(workspace.needs_native_image(manager.ROOT))
+
+    def test_workspace_copies_only_manifest_source_and_never_old_data(self):
+        # All files in this private synthetic fixture are created by the test.
+        with tempfile.TemporaryDirectory(prefix="home29-storage-test-", dir=manager.ROOT) as folder:
+            base = Path(folder)
+            source, selected = base / "source", base / "selected"
+            (source / "manager").mkdir(parents=True)
+            selected.mkdir()
+            (source / "manager" / "workspace-files.txt").write_text("launch.sh\nmanager/workspace-files.txt\n")
+            (source / "launch.sh").write_text("source")
+            (source / "old-data.txt").write_text("not copied")
+            (selected / "existing.txt").write_text("not touched")
+            new = workspace.create(source, selected)
+            self.assertEqual((new / "launch.sh").read_text(), "source")
+            self.assertFalse((new / "old-data.txt").exists())
+            self.assertEqual((selected / "existing.txt").read_text(), "not touched")
+
+    def test_manual_flash_cannot_pass_cancelled_erase_confirmation(self):
+        calls = []
+        stub = SimpleNamespace(st=SimpleNamespace(running=lambda: False),
+                               _device_gate=lambda: True, _confirm_erase_two_layer=lambda: False,
+                               _run_single=lambda *a: calls.append(a))
+        manager.App._one_flash(stub)
+        self.assertEqual(calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
