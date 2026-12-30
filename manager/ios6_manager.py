@@ -172,8 +172,8 @@ STR = {
         "dev_mismatch_text": "Máy đang cắm là {got}, nhưng thẻ đang chọn là {want}. Chưa chạy gì cả — hãy chọn đúng máy hoặc cắm đúng máy rồi thử lại.",
         "unsupported_title": "Rất tiếc",
         "unsupported_text": "Máy đang cắm là {got} — bản này chưa hỗ trợ máy đó. Các máy đang hỗ trợ: iPhone 5s, iPhone SE, iPhone 6s, iPhone 6s Plus, iPod touch 6.",
-        "st_pwn_fail": "Máy chưa vào DFU đúng hoặc cáp chập chờn",
-        "st_pwn_fail_sub": "Bước pwn (checkm8) không chạy được sau 3 lần. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
+        "st_pwn_fail": "Chưa xác nhận được bước chuẩn bị DFU",
+        "st_pwn_fail_sub": "Công cụ chưa xác nhận pwned DFU của đúng 5s. Chưa gửi iBSS. Xem chi tiết kỹ thuật; nếu công cụ đã dừng, kiểm tra cáp, đưa máy về DFU rồi bấm Thử lại — giữ nguyên bộ cài.",
         "st_ssh_fail": "Máy không lên SSH sau khi flash",
         "st_ssh_fail_sub": "Đã gửi ramdisk nhưng chưa vào được SSH. Rút cáp USB, cắm lại (nên cắm thẳng vào máy tính, tránh hub), đưa máy về DFU lại rồi bấm Thử lại — app làm lại từ DFU 1/3, không dựng lại gì.",
         "st_err_hdr": "Có lỗi xảy ra", "st_err_hdr_sub": "Xem hộp thoại để biết chi tiết và cách xử lý.",
@@ -330,8 +330,8 @@ STR = {
         "dev_mismatch_text": "The connected device is {got}, but the selected card is {want}. Nothing was run — select the right device or plug in the right one and try again.",
         "unsupported_title": "Sorry",
         "unsupported_text": "The connected device is {got} — this build does not support it yet. Supported devices: iPhone 5s, iPhone SE, iPhone 6s, iPhone 6s Plus, iPod touch 6.",
-        "st_pwn_fail": "The device did not enter DFU properly or the cable is flaky",
-        "st_pwn_fail_sub": "The pwn step (checkm8) failed after 3 tries. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
+        "st_pwn_fail": "Could not confirm DFU preparation",
+        "st_pwn_fail_sub": "The tool did not confirm pwned DFU for the selected 5s. iBSS was not sent. Review the technical details; once the tool has stopped, check the cable, enter DFU and press Try again without rebuilding.",
         "st_ssh_fail": "The device did not come up on SSH after the flash",
         "st_ssh_fail_sub": "The ramdisk was sent but SSH never answered. Unplug and replug the USB cable (straight into the Mac, no hub), put the device into DFU again and press Try again — the app continues from DFU 1/3 without rebuilding.",
         "st_err_hdr": "Something went wrong", "st_err_hdr_sub": "See the dialog for the details and how to fix it.",
@@ -2397,7 +2397,7 @@ class App(tk.Tk):
             self._sub_only("st_usb_reenum_fail_sub")
             self._touch_status()
             return
-        if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
+        if low.startswith(("pwn_timeout:", "pwn_unconfirmed:", "pwn_reset_failed:", "pwn_dfu_missing:", "pwn_tool_missing:")) or "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
             self._last_failure_kind = "pwn"
             self._status("st_dfu_fail", "st_dfu_fail_sub")
             return
@@ -2407,7 +2407,7 @@ class App(tk.Tk):
         if "kex_exchange_identification" in low or "connection reset by peer" in low or "connection refused" in low:
             self._status("st_usb", "st_usb_sub")
             return
-        if "now you can boot untrusted images" in low:
+        if low.startswith("pwn_confirmed:") or "now you can boot untrusted images" in low:
             self._sub_only("sub_pwn_ok")
             return
         if low.startswith("waiting for ssh") or "waiting for ios 6 ssh" in low:

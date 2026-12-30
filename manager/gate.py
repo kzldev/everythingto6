@@ -4,6 +4,7 @@ Only real blockers stop the gate: a missing tool (with an install action) or a d
 full. The USB/DFU row is informational: it says whether a device is attached right now and never
 blocks, because the phone is only connected later, at the DFU step."""
 import os
+import platform
 import json
 import shutil
 import subprocess
@@ -300,6 +301,19 @@ def _ramdisk_dep(root, kit):
                fix=None if ready or not os.path.isfile(os.path.join(kit, "restore.sh")) else lambda: ramdisk.build(root, kit))
 
 
+def _mac_kit_dep(kit):
+    names = ["irecovery", "gaster"]
+    if platform.machine().lower() == "arm64":
+        names.append("ipwnder")
+    folder = os.path.join(kit, "bin", "macos")
+    missing = [name for name in names if not os.path.isfile(os.path.join(folder, name))
+               or not os.access(os.path.join(folder, name), os.X_OK)]
+    if not missing:
+        return Dep("kit", "Legacy iOS Kit đã có", raw=folder, ok=True)
+    return Dep("kit", "Thiếu công cụ Legacy iOS Kit: " + ", ".join(missing),
+               raw=folder, ok=False, fix=None if os.path.isdir(kit) else (lambda: _clone_kit(kit)))
+
+
 def check_macos(root, kit):
     out = []
     brew = _brew()
@@ -328,8 +342,7 @@ def check_macos(root, kit):
     out.append(Dep("ldid", "ldid đã có" if ld else "Thiếu ldid", raw=ld or "not found", ok=bool(ld),
                    fix=None if ld else (lambda: _brew_run("install", "ldid"))))
     irc = os.path.join(kit, "bin", "macos", "irecovery")
-    out.append(Dep("kit", "Legacy iOS Kit đã có" if os.path.isfile(irc) else "Chưa có Legacy iOS Kit", raw=irc, ok=os.path.isfile(irc),
-                   fix=None if os.path.isfile(irc) else (lambda: _clone_kit(kit))))
+    out.append(_mac_kit_dep(kit))
     ok, raw = _venv_deps(root)
     out.append(Dep("pydeps", "Thư viện Python của dự án đã có" if ok else "Thiếu thư viện Python (venv)", raw=raw, ok=ok,
                    fix=None if ok else (lambda: _run_setup(root))))

@@ -180,6 +180,77 @@ class Home29Tests(unittest.TestCase):
         self.assertFalse(matches(dfu.replace("n51ap", "n69ap"), "any"))
         self.assertFalse(matches("", "any"))
 
+    def test_pwndfu_requires_selected_5s_and_confirmation(self):
+        import runpy
+        matches = runpy.run_path(str(Path(manager.ROOT, "tools", "usb_mode.py")))["matches"]
+        base = "MODE: DFU\nMODEL: n51ap\nCPID: 0x8960\n"
+        self.assertFalse(matches(base, "pwnDFU"))
+        self.assertTrue(matches(base + "PWND: verified-test-fixture\n", "pwnDFU"))
+        self.assertFalse(matches(base.replace("n51ap", "n69ap") + "PWND: fixture\n", "pwnDFU"))
+        self.assertFalse(matches(base.replace("DFU", "Recovery") + "PWND: fixture\n", "pwnDFU"))
+
+    def test_mac_kit_gate_requires_ipwnder_on_arm64(self):
+        with tempfile.TemporaryDirectory(prefix="kit-gate-test-", dir=manager.ROOT) as name:
+            tools = Path(name, "bin", "macos")
+            tools.mkdir(parents=True)
+            for filename in ("irecovery", "gaster"):
+                p = tools / filename
+                p.write_text("fixture")
+                p.chmod(0o700)
+            with patch.object(gate.platform, "machine", return_value="arm64"):
+                self.assertFalse(gate._mac_kit_dep(name).ok)
+                p = tools / "ipwnder"
+                p.write_text("fixture")
+                p.chmod(0o700)
+                self.assertTrue(gate._mac_kit_dep(name).ok)
+            with patch.object(gate.platform, "machine", return_value="x86_64"):
+                p.unlink()
+                self.assertTrue(gate._mac_kit_dep(name).ok)
+
+    def test_pwn_host_selection_and_guard_with_fake_tools(self):
+        # All hardware tools and observations are synthetic fixtures. No USB.
+        import os
+        import subprocess
+        with tempfile.TemporaryDirectory(prefix="pwn-fake-test-", dir=manager.ROOT) as name:
+            root = Path(name)
+            hostbin, kit = root / "hostbin", root / "kit" / "bin" / "macos"
+            linuxkit = root / "kit" / "bin" / "linux" / "x86_64"
+            hostbin.mkdir(parents=True)
+            kit.mkdir(parents=True)
+            linuxkit.mkdir(parents=True)
+            uname = hostbin / "uname"
+            uname.write_text('#!/bin/sh\ncase "$1" in -s) echo "$FAKE_OS";; -m) echo "$FAKE_ARCH";; esac\n')
+            uname.chmod(0o700)
+            for folder in (kit, linuxkit):
+                for tool in ("gaster", "ipwnder"):
+                    f = folder / tool
+                    f.write_text('#!/bin/sh\nprintf "%s %s\\n" "' + tool + '" "$*" >> "$PWN_TRACE"\nexit 0\n')
+                    f.chmod(0o700)
+            trace = root / "trace"
+            source = str(Path(manager.ROOT, "tools", "platform.sh"))
+            shell = '. "$SOURCE"; wait_5s_usb() { case "$1" in DFU) [ "$WRONG_MODEL" != 1 ];; pwnDFU) [ "$NO_PROOF" != 1 ];; *) return 1;; esac; }; pwn_phone'
+            for fake_os, arch, wrong, no_proof, expect, calls in (
+                ("Darwin", "arm64", "0", "0", 0, ["ipwnder -pv", "gaster reset"]),
+                ("Darwin", "x86_64", "0", "0", 0, ["gaster pwn", "gaster reset"]),
+                ("Linux", "x86_64", "0", "0", 0, ["gaster pwn", "gaster reset"]),
+                ("Darwin", "arm64", "1", "0", 1, []),
+                ("Darwin", "arm64", "0", "1", 1, ["ipwnder -pv", "gaster reset"]),
+            ):
+                with self.subTest(os=fake_os, arch=arch, wrong=wrong, no_proof=no_proof):
+                    trace.write_text("")
+                    env = os.environ.copy()
+                    env.update(PATH=str(hostbin)+":/usr/bin:/bin", FAKE_OS=fake_os, FAKE_ARCH=arch,
+                               WRONG_MODEL=wrong, NO_PROOF=no_proof, KIT=str(root/"kit"), P=str(root),
+                               PWN_TRACE=str(trace), SOURCE=source, GASTER_TRIES="1", GASTER_TIMEOUT="5", PWN_TIMEOUT="5")
+                    result = subprocess.run(["/bin/bash", "-c", shell], cwd=root, env=env,
+                                            text=True, capture_output=True, timeout=15)
+                    self.assertEqual(result.returncode, expect, result.stdout+result.stderr)
+                    self.assertEqual(trace.read_text().splitlines(), calls)
+                    if no_proof == "1":
+                        self.assertIn("PWN_UNCONFIRMED", result.stdout)
+                    if wrong == "1":
+                        self.assertIn("PWN_DFU_MISSING", result.stdout)
+
     def test_ramdisk_requires_all_seven_nonempty_components(self):
         with tempfile.TemporaryDirectory(prefix="ramdisk-gate-test-", dir=manager.ROOT) as name:
             folder = Path(name, "boot", "ssh")

@@ -10,7 +10,13 @@ def matches(output, wanted):
     mode = re.search(r"^MODE:\s*(DFU|Recovery)\s*$", output, re.I | re.M)
     model = re.search(r"^MODEL:\s*n51ap\s*$", output, re.I | re.M)
     cpid = re.search(r"^CPID:\s*0x8960\s*$", output, re.I | re.M)
-    return bool(mode and model and cpid and (wanted == "any" or mode.group(1).lower() == wanted.lower()))
+    if not (mode and model and cpid):
+        return False
+    if wanted.lower() == "pwndfu":
+        # Legacy iOS Kit checks the PWND field; never accept plain DFU
+        # or print the raw response (it includes device-specific values).
+        return bool(mode.group(1).upper() == "DFU" and re.search(r"^PWND:\s*\S+", output, re.I | re.M))
+    return wanted == "any" or mode.group(1).lower() == wanted.lower()
 
 
 def wait(irecovery, wanted, seconds):
