@@ -168,12 +168,25 @@ class Home29Tests(unittest.TestCase):
                     f.chmod(0o700)
                 self.assertTrue(gate.toolchain_ready())
 
+    def test_ramdisk_requires_all_seven_nonempty_components(self):
+        with tempfile.TemporaryDirectory(prefix="ramdisk-gate-test-", dir=manager.ROOT) as name:
+            folder = Path(name, "boot", "ssh")
+            folder.mkdir(parents=True)
+            self.assertFalse(gate.ramdisk.ready(name))
+            for member in gate.ramdisk.REQUIRED:
+                (folder / member).write_bytes(b"synthetic fixture")
+            self.assertTrue(gate.ramdisk.ready(name))
+            (folder / "iBSS.img4").write_bytes(b"")
+            self.assertFalse(gate.ramdisk.ready(name))
+            self.assertFalse(gate.ramdisk.build(name, name)[0])
+
     def test_manual_flash_cannot_pass_cancelled_erase_confirmation(self):
         calls = []
         stub = SimpleNamespace(st=SimpleNamespace(running=lambda: False),
                                _device_gate=lambda: True, _confirm_erase_two_layer=lambda: False,
                                _run_single=lambda *a: calls.append(a))
-        manager.App._one_flash(stub)
+        with patch.object(gate.ramdisk, "ready", return_value=True):
+            manager.App._one_flash(stub)
         self.assertEqual(calls, [])
 
 

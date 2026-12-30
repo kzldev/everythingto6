@@ -22,14 +22,7 @@ done
 [ -x venv/bin/python ] || { echo "PYDEPS_MISSING: install Python libraries from Manager preparation gate"; exit 1; }
 [ -s boot/keys.txt ] || tools/keys-5s.sh || true
 [ -s boot/keys.txt ] || { echo "missing boot/keys.txt, see the top of this script"; exit 1; }
-if [ ! -s boot/ssh/iBSS.img4 ]; then
-  UD=$( (. tools/upstream-dirs.sh && legacy_kit_upstream_dir) 2>/dev/null || true )
-  for base in "$K" "$UD"; do
-    [ -n "$base" ] || continue
-    D=$(ls -dt "$base"/tmp* 2>/dev/null | head -1 || true)
-    if [ -n "$D" ] && [ -s "$D/iBSS.im4p" ]; then "$0" ssh "$D"; break; fi
-  done
-fi
+# SSH ramdisk is prepared explicitly in Manager gate for the 5s; never borrow a stale Kit temp directory.
 for f in ipsw/iPhone5,1_6.1.4_10B350.ipsw ipsw/iPhone6,1_10.2.1_14D27.ipsw ipsw/iPhone8,4_10.2.1_14D27.ipsw; do [ -s "$f" ] || { tools/fetch-ipsw.sh; break; }; done
 PY=venv/bin/python; REL=https://github.com/KiwiOnGit/Skeuse/releases/download/v1.2.9
 [ -s work/fw/n51_kernelcache.release.n51 ] && [ -s work/fw/n69_kernelcache.release.n69 ] || $PY tools/fetch.py work/fw

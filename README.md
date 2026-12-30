@@ -104,7 +104,7 @@ python3 -m venv venv && venv/bin/pip install pyimg4 remotezip numpy capstone uni
 ./build-rootfs.sh
 ```
 
-4. Have Legacy iOS Kit build its SSH ramdisk for the 5s with iOS 12.0 (16A366), then: `./prepare.sh ssh ~/Legacy-iOS-Kit/tmpXXXX`
+4. On Mac, use **Build** in Manager's 5s SSH ramdisk preparation row. It uses Legacy iOS Kit no-device mode with iOS 12.0 (16A366) in an isolated temporary checkout, verifies all seven images and never writes the iPhone. For manual preparation use `./prepare.sh ssh DIR` with the generic matching ramdisk assets.
 
 ## Install (erases the phone)
 

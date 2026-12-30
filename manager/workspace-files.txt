@@ -45,6 +45,7 @@ linux/ios6-manager.desktop
 linux/ios6-manager.svg
 make_release.sh
 manager/gate.py
+manager/ramdisk.py
 manager/gate_text.py
 manager/ios6_manager.py
 manager/state.py

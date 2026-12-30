@@ -11,6 +11,7 @@ import sys
 import tempfile
 import tarfile
 import workspace
+import ramdisk
 
 
 def _gib(path):
@@ -291,6 +292,14 @@ def _test_sdk_link(root):
         return False, "Không hoàn thành bài thử biên dịch (" + type(exc).__name__ + ")."
 
 
+def _ramdisk_dep(root, kit):
+    ready = ramdisk.ready(root)
+    return Dep("ssh_ramdisk", "Đã có đủ 7 file SSH ramdisk iPhone 5s" if ready else
+               "Chỉ cần cho iPhone 5s: dựng SSH ramdisk iOS 12 offline trước khi cài. Có tải tệp nguồn, không ghi máy.",
+               raw=os.path.join(root, "boot", "ssh"), ok=ready, blocking=False,
+               fix=None if ready or not os.path.isfile(os.path.join(kit, "restore.sh")) else lambda: ramdisk.build(root, kit))
+
+
 def check_macos(root, kit):
     out = []
     brew = _brew()
@@ -328,6 +337,7 @@ def check_macos(root, kit):
     out.append(_toolchain_dep(root))
     out.append(_sdk_dep())
     out.append(_sdk_link_dep(root))
+    out.append(_ramdisk_dep(root, kit))
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out
