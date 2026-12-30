@@ -358,6 +358,15 @@ class Home29Tests(unittest.TestCase):
                     if wrong == "1":
                         self.assertIn("PWN_DFU_MISSING", result.stdout)
 
+    def test_ssh_options_safe_in_bash_nounset_without_master(self):
+        import subprocess
+        expansion = '${mux_opts[@]+"${mux_opts[@]}"}'
+        source = Path(manager.ROOT, "tools", "ssh.sh").read_text()
+        self.assertIn(expansion, source)
+        cmd = 'set -u; mux_opts=(); set -- ' + expansion + '; [ "$#" -eq 0 ]'
+        run = subprocess.run(["/bin/bash", "-c", cmd], capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+
     def test_flash_transport_preflight_fallback_and_no_write_retry(self):
         # Stub every transport and device operation. No real USB or SSH.
         import os
@@ -376,6 +385,7 @@ class Home29Tests(unittest.TestCase):
 usb_serial() { echo mock-device; }
 mux_socks() { printf '%s\n' /var/run/usbmuxd /tmp/mock-task-mux; }
 port_open() { grep -q " $1:22$" "$TRACE"; }
+ssh_control_alive() { [ "${MASTER_LOST:-0}" != 1 ]; }
 sleep() { command sleep .03; }
 ssh_ramdisk() {
   local port=$1; shift
@@ -392,6 +402,9 @@ if ! R_stable_open; then [ "$FAIL_ALL" = 1 ]; exit $?; fi
 R read-ok || exit 11
 R write-fail && exit 12
 R read-after || exit 13
+MASTER_LOST=1
+R write-after-master-loss && exit 14
+exit 0
 '''
             env = dict(os.environ, SOURCE=str(Path(manager.ROOT, "tools", "ssh.sh")),
                        IPROXY=str(proxy), TRACE=str(trace), FAIL_ALL="0")
@@ -404,6 +417,8 @@ R read-after || exit 13
             calls = [line.split(" ", 2)[1:] for line in seen if line.startswith("call ")]
             self.assertEqual([c[1] for c in calls], [":", ":", "read-ok", "write-fail", "read-after"])
             self.assertEqual(len({c[0] for c in calls[1:]}), 1)
+            self.assertIn("authenticated session ended", run.stderr)
+            self.assertNotIn("write-after-master-loss", trace.read_text())
             trace.write_text("")
             env["FAIL_ALL"] = "1"
             run = subprocess.run(["/bin/bash", "-c", shell], env=env, text=True,
