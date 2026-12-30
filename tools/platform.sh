@@ -4,6 +4,16 @@ K=${KIT:-$HOME/Legacy-iOS-Kit}; TH=${THEOS:-$HOME/theos}
 USBMUX_SOCK=${USBMUX_SOCK:-/tmp/a5s-usbmuxd.sock}
 if [ "$(uname -s)" = Darwin ]; then B=$K/bin/macos; TB=$TH/toolchain/darwin/arm64/bin
 else B=$K/bin/linux/x86_64; TB=$TH/toolchain/linux/iphone/bin; fi
+# Preflight only: missing build tools must be installed via the preparation gate.
+require_ios_sdk() {
+  local sdk="$TH/sdks/iPhoneOS9.3.sdk" file
+  for file in SDKSettings.plist usr/include/stdio.h usr/lib/libSystem.tbd System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h; do
+    [ -f "$sdk/$file" ] || { echo "SDK_MISSING: iPhoneOS 9.3 SDK — install in Manager preparation gate"; return 1; }
+  done
+  for file in clang ld ldid; do
+    [ -x "$TB/$file" ] || { echo "TOOLCHAIN_MISSING: Theos $file — install in Manager preparation gate"; return 1; }
+  done
+}
 # port_open N: something is listening on TCP port N on this machine
 port_open() { if [ "$(uname -s)" = Darwin ]; then lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; else ss -ltn | grep -q ":$1 "; fi; }
 # mfi_check: on Linux the apple_mfi_fastcharge module breaks USB while loaded

@@ -81,6 +81,7 @@ python3 manager/ios6_manager.py
 - [Legacy iOS Kit](https://github.com/LukeZGD/Legacy-iOS-Kit) in `~/Legacy-iOS-Kit` (or `KIT=`; Olsro's fork also works in `~/.capy/work/Legacy-iOS-Kit`): gaster, irecovery, img4, iBoot64Patcher, sshpass
 - Python packages in `venv/`: `pyimg4 remotezip numpy capstone unicorn zstandard`
 - On macOS: `tools/setup-macos.sh` builds the Theos toolchain dir from Xcode's clang/ld and Homebrew's ldid
+- iPhoneOS 9.3 SDK from [Theos SDK Release 1](https://github.com/theos/sdks/releases/tag/master-146e41f), installed in `$THEOS/sdks/iPhoneOS9.3.sdk` (or `~/theos/sdks/iPhoneOS9.3.sdk`). The Manager preparation gate installs it only when requested; it is not bundled.
 
 No Apple files are included. The scripts work on firmware you download from Apple.
 

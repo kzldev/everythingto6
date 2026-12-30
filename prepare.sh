@@ -15,6 +15,7 @@ if [ "${1:-}" = ssh ]; then
   echo "boot/ssh ready"; exit
 fi
 # Never start firmware downloads when an installable build dependency is missing.
+require_ios_sdk
 for required in port_kernel_n71.py patch_kernelcache_p28.py hfsx.py overlay.py build_flash_image.py vfdecrypt.py; do
   [ -f "third_party/Skeuse/tools/$required" ] || { echo "SKEUSE_MISSING: third_party/Skeuse/tools/$required — install Skeuse d1459a9 from Manager preparation gate"; exit 1; }
 done

@@ -92,7 +92,7 @@ STR = {
         "starting": "Đang khởi động iOS 6", "starting_sub": "Đưa máy vào DFU khi được nhắc, máy tính gửi chuỗi boot.",
         "st_prepare": "Đang chuẩn bị…", "st_prepare_sub": "Kiểm tra máy, dung lượng và các file cần thiết.",
         "st_download": "Đang tải dữ liệu iOS 6…", "st_download_sub": "Đã tải {pct}%",
-        "st_build": "Đang dựng hệ thống iOS 6…", "st_build_sub": "Bước này mất vài phút, đừng tắt ứng dụng.",
+        "st_build": "Đang dựng hệ thống iOS 6…", "st_build_sub": "Thời gian tùy tốc độ ổ đĩa; đừng tắt ứng dụng.",
         "st_iboot": "Đang dựng iBoot…", "st_iboot_sub": "Tạo bộ khởi động để máy có thể nạp iOS 6.",
         "st_kernel": "Đang dựng kernel…", "st_kernel_sub": "Chuẩn bị phần lõi điều khiển phần cứng của máy.",
         "st_rootfs": "Đang dựng rootfs…", "st_rootfs_sub": "Gom các tệp hệ thống và ứng dụng có sẵn vào bộ cài.",
@@ -110,7 +110,7 @@ STR = {
         "st_restore_act_fail_sub": "iOS 6 đã được ghi nhưng chưa có activation record. Chạy lại bước khôi phục khi máy đã boot xong.",
         "st_done": "Xong. iOS 6 đã chạy trên máy.",
         "st_fail": "Có lỗi xảy ra", "st_fail_sub": "Xem thông báo rồi bấm Thử lại.",
-        "st_stall": "Bước này thường mất vài phút, cứ để máy yên.",
+        "st_stall": "Đang chờ công cụ xử lý; trên ổ ngoài có thể mất hàng chục phút. Không tắt ứng dụng.",
         "st_need_dfu": "Đưa máy về DFU để tiếp tục.",
         "st_need_dfu_sub": "Giữ Power + Home khoảng 10 giây, thả Power, giữ Home khoảng 10 giây nữa.",
         "st_dfu_fail": "Vào DFU chưa thành công.",
@@ -190,6 +190,8 @@ STR = {
         "gate_unknown_device": "máy của bạn",
         "dep_brew": "Homebrew", "dep_python_tk": "Python có giao diện (Tk)", "dep_xcode": "Công cụ biên dịch của macOS (Xcode CLT)",
         "dep_ldid": "ldid (ký app)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Thư viện Python (pyimg4, pymobiledevice3)",
+        "dep_ios_sdk": "iPhoneOS 9.3 SDK", "dep_theos_toolchain": "Bộ biên dịch Theos",
+        "sdk_missing_title": "Thiếu SDK hoặc bộ biên dịch", "sdk_missing_sub": "Chưa ghi gì vào iPhone. Về cổng Chuẩn bị, cài SDK / bộ biên dịch còn thiếu. Các tệp đã tải vẫn được giữ.",
         "dep_skeuse_source": "Mã nguồn Skeuse (d1459a9)", "source_missing_title": "Thiếu mã nguồn Skeuse",
         "source_missing_sub": "Chưa ghi gì vào iPhone. Quay về cổng Chuẩn bị, bấm Cài tại hàng Mã nguồn Skeuse, rồi mở lại luồng cài. Các tệp đã tải vẫn được giữ.",
         "back_gate": "Về cổng chuẩn bị",
@@ -243,7 +245,7 @@ STR = {
         "starting": "Starting iOS 6", "starting_sub": "Put the device in DFU mode when asked; the computer sends the boot chain.",
         "st_prepare": "Preparing…", "st_prepare_sub": "Checking the device, the free space and the files we need.",
         "st_download": "Downloading the iOS 6 files…", "st_download_sub": "Downloaded {pct}%",
-        "st_build": "Building the iOS 6 system…", "st_build_sub": "This step takes a few minutes, do not close the app.",
+        "st_build": "Building the iOS 6 system…", "st_build_sub": "Duration depends on storage speed; keep the app open.",
         "st_iboot": "Building iBoot…", "st_iboot_sub": "Patching the kernel and making the boot image.",
         "st_kernel": "Building the kernel…", "st_kernel_sub": "Joining the A7 kernel and KPP.",
         "st_rootfs": "Building the rootfs…", "st_rootfs_sub": "Packing the iOS 6 system into the rootfs.",
@@ -261,7 +263,7 @@ STR = {
         "st_restore_act_fail_sub": "iOS 6 is written but has no activation record yet. Run the restore step again once the device has booted.",
         "st_done": "Done. iOS 6 is running on the device.",
         "st_fail": "Something went wrong", "st_fail_sub": "Read the message and press Try again.",
-        "st_stall": "This step usually takes a few minutes, just leave things alone.",
+        "st_stall": "Waiting for the build tool; external drives can take tens of minutes. Keep the app open.",
         "st_need_dfu": "Put the device back into DFU mode to continue.",
         "st_need_dfu_sub": "Hold Power + Home for about 10 s, release Power, keep Home about 10 s more.",
         "st_dfu_fail": "DFU did not succeed.",
@@ -341,6 +343,8 @@ STR = {
         "gate_unknown_device": "your device",
         "dep_brew": "Homebrew", "dep_python_tk": "Python with GUI (Tk)", "dep_xcode": "macOS build tools (Xcode CLT)",
         "dep_ldid": "ldid (app signing)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Python libraries (pyimg4, pymobiledevice3)",
+        "dep_ios_sdk": "iPhoneOS 9.3 SDK", "dep_theos_toolchain": "Theos toolchain",
+        "sdk_missing_title": "SDK or toolchain missing", "sdk_missing_sub": "Nothing has been written to the iPhone. Return to Preparation to install the missing SDK/toolchain; existing downloads remain.",
         "dep_skeuse_source": "Skeuse source (d1459a9)", "source_missing_title": "Skeuse source is missing",
         "source_missing_sub": "Nothing has been written to the iPhone. Return to the preparation gate, install Skeuse source and restart the setup flow. Existing downloads remain.",
         "back_gate": "Back to preparation",
@@ -2599,6 +2603,9 @@ class App(tk.Tk):
             return
         if not gatemod.skeuse_ready(ROOT):
             self._show_retry("source_missing_title", "source_missing_sub", self._back_to_gate, button_label=self.T("back_gate"))
+            return
+        if not gatemod.sdk_ready() or not gatemod.toolchain_ready():
+            self._show_retry("sdk_missing_title", "sdk_missing_sub", self._back_to_gate, button_label=self.T("back_gate"))
             return
         if confirm and not self._confirm_erase_two_layer():
             return

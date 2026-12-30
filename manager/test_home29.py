@@ -124,6 +124,38 @@ class Home29Tests(unittest.TestCase):
             self.assertIsNotNone(dep.fix)
             self.assertFalse(Path(name, "third_party").exists())
 
+    def test_sdk_is_blocking_and_requires_actual_files(self):
+        with tempfile.TemporaryDirectory(prefix="sdk-gate-test-", dir=manager.ROOT) as name:
+            with patch.object(gate, "theos_home", return_value=name):
+                dep = gate._sdk_dep()
+                self.assertFalse(dep.ok)
+                self.assertTrue(dep.blocking)
+                self.assertIsNotNone(dep.fix)
+                self.assertFalse(Path(name, "sdks").exists())
+                sdk = Path(gate.sdk_path())
+                sdk.mkdir(parents=True)
+                self.assertFalse(gate.sdk_ready())
+                self.assertFalse(gate._install_sdk()[0])  # never overwrite a partial SDK
+                for member in gate.SDK_REQUIRED:
+                    f = sdk / member
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    f.touch()
+                self.assertTrue(gate.sdk_ready())
+                self.assertTrue(gate._sdk_dep().ok)
+
+    def test_toolchain_requires_all_three_executables(self):
+        with tempfile.TemporaryDirectory(prefix="toolchain-gate-test-", dir=manager.ROOT) as name:
+            with patch.object(gate, "theos_home", return_value=name):
+                self.assertFalse(gate.toolchain_ready())
+                platform = "darwin/arm64" if gate.sys.platform == "darwin" else "linux/iphone"
+                dest = Path(name, "toolchain", platform, "bin")
+                dest.mkdir(parents=True)
+                for tool in ("clang", "ld", "ldid"):
+                    f = dest / tool
+                    f.touch()
+                    f.chmod(0o700)
+                self.assertTrue(gate.toolchain_ready())
+
     def test_manual_flash_cannot_pass_cancelled_erase_confirmation(self):
         calls = []
         stub = SimpleNamespace(st=SimpleNamespace(running=lambda: False),

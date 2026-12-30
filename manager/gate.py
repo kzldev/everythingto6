@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 import workspace
 
 
@@ -147,6 +148,76 @@ def _install_skeuse(root):
         return False, "Cài mã nguồn Skeuse không thành công (" + type(exc).__name__ + "). Kiểm tra mạng rồi thử lại."
 
 
+SDK_NAME = "iPhoneOS9.3.sdk"
+SDK_URL = "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz"
+SDK_REQUIRED = ("SDKSettings.plist", "usr/include/stdio.h", "usr/lib/libSystem.tbd",
+                "System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h")
+
+
+def theos_home():
+    return os.environ.get("THEOS") or os.path.expanduser("~/theos")
+
+
+def sdk_path():
+    return os.path.join(theos_home(), "sdks", SDK_NAME)
+
+
+def _sdk_valid(path):
+    return all(os.path.isfile(os.path.join(path, member)) for member in SDK_REQUIRED)
+
+
+def sdk_ready():
+    return _sdk_valid(sdk_path())
+
+
+def _sdk_dep():
+    ready = sdk_ready()
+    detail = ("Đã có iPhoneOS 9.3 SDK" if ready else
+              "Thiếu iPhoneOS 9.3 SDK để dựng thành phần iOS 6. Bấm Cài (tải 5,37 MB từ Theos).")
+    return Dep("ios_sdk", detail, raw=sdk_path(), ok=ready, fix=None if ready else _install_sdk)
+
+
+def _install_sdk():
+    # A user-initiated gate action: only create a new SDK, never overwrite an existing one.
+    dest = sdk_path()
+    if sdk_ready():
+        return True, "iPhoneOS 9.3 SDK ready"
+    if os.path.lexists(dest):
+        return False, "SDK đã tồn tại nhưng thiếu tệp; không ghi đè: " + dest
+    parent = os.path.dirname(dest)
+    try:
+        os.makedirs(parent, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="sdk-new-", dir=parent) as stage:
+            archive = os.path.join(stage, "sdk.tar.xz")
+            subprocess.run(["curl", "--fail", "--location", "--retry", "3", "-o", archive, SDK_URL],
+                           check=True, capture_output=True, timeout=900)
+            with tarfile.open(archive, "r:xz") as tar:
+                tar.extractall(stage, filter="data")
+            unpacked = os.path.join(stage, SDK_NAME)
+            if not _sdk_valid(unpacked):
+                return False, "Gói SDK thiếu tệp cần thiết; chưa cài."
+            if os.path.lexists(dest):
+                return False, "SDK xuất hiện trong lúc tải; không ghi đè."
+            os.rename(unpacked, dest)
+        return True, "iPhoneOS 9.3 SDK đã sẵn sàng"
+    except (OSError, subprocess.SubprocessError, tarfile.TarError) as exc:
+        return False, "Cài SDK không thành công (" + type(exc).__name__ + "). Kiểm tra mạng và thử lại."
+
+
+def toolchain_ready():
+    platform = "darwin/arm64" if sys.platform == "darwin" else "linux/iphone"
+    toolchain = os.path.join(theos_home(), "toolchain", platform, "bin")
+    return all(os.path.isfile(os.path.join(toolchain, tool)) and os.access(os.path.join(toolchain, tool), os.X_OK)
+               for tool in ("clang", "ld", "ldid"))
+
+
+def _toolchain_dep(root):
+    ready = toolchain_ready()
+    return Dep("theos_toolchain", "Bộ biên dịch Theos đã có" if ready else
+               "Thiếu clang/ld/ldid trong bộ biên dịch Theos. Bấm Cài để chuẩn bị.",
+               raw=theos_home(), ok=ready, fix=None if ready else lambda: _run_setup(root))
+
+
 def check_macos(root, kit):
     out = []
     brew = _brew()
@@ -181,6 +252,8 @@ def check_macos(root, kit):
     out.append(Dep("pydeps", "Thư viện Python của dự án đã có" if ok else "Thiếu thư viện Python (venv)", raw=raw, ok=ok,
                    fix=None if ok else (lambda: _run_setup(root))))
     out.append(_skeuse_dep(root))
+    out.append(_toolchain_dep(root))
+    out.append(_sdk_dep())
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out
@@ -215,6 +288,8 @@ def check_linux(root, kit):
                    raw=f"{shutil.which('clang')} {shutil.which('make')}", ok=clang,
                    fix=None if clang else (lambda: _linux_apt("clang make"))))
     out.append(_skeuse_dep(root))
+    out.append(_toolchain_dep(root))
+    out.append(_sdk_dep())
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out

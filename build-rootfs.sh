@@ -2,6 +2,7 @@
 # Builds the staged iOS 6.1.4 tree for the iPhone 5s from the downloaded IPSWs. Touches only work/rootfs.
 set -euo pipefail
 P=$(cd "$(dirname "$0")" && pwd); cd "$P"; W=work/rootfs; T=third_party/Skeuse/tools; PY=venv/bin/python
+. tools/platform.sh; require_ios_sdk
 [ -d $W/ios6/System ] || { $PY tools/extract_ios6.py; $PY $T/hfsx.py extract $W/ios6.dmg $W/ios6 $W/ios6_owners.json; }
 printf "MANAGER_PROGRESS|20|rootfs_extracted\n"
 sys10() { # IPSW NAME: unpack the iOS 10.2.1 system image
