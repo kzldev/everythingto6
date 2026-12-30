@@ -2,6 +2,7 @@
 import json
 import os
 import plistlib
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ import sys
 import tempfile
 
 MIN_GIB = 30
+RESUME_GIB = 2
 GIB = 1024 ** 3
 DATA_DIRS = {"work", "boot", "ipsw", "venv", "third_party", "release", ".git", "data"}
 SENSITIVE_NAMES = {".env", "keys.txt", "credentials.json", "token.json", "activation_record.plist"}
@@ -87,6 +89,40 @@ def inspect(path, backing=None, probe=True):
             "free": free, "need": max(0.0, MIN_GIB - free),
             "writable": not error, "error": error,
             "ready": not error and free >= MIN_GIB}
+
+
+def resume_image_ready(root):
+    """Existing build only: validate exact expected artifacts and manifest sizes.
+    The flash script independently checks full SHA-256 before device writes.
+    No file is created, transferred, or deleted here.
+    """
+    root = Path(root).resolve()
+    names = ("iBSS.img4", "iBEC.img4", "iBEC.full.img4", "DeviceTree.img4",
+             "kernel.stage1.img4", "kernel.stage2.img4", "kernel.stage3.img4")
+    image = root / "work/rootfs/image"
+    def regular(p):
+        return p.is_file() and not p.is_symlink() and root in p.resolve().parents and p.stat().st_size > 0
+    try:
+        if not all(regular(root / "boot" / name) for name in names):
+            return False
+        manifest = image / "manifest.txt"
+        if not regular(manifest) or manifest.stat().st_size > 4096:
+            return False
+        records = manifest.read_text().splitlines()
+        if len(records) != 2:
+            return False
+        seen = set()
+        for line in records:
+            match = re.fullmatch(r"(root\.tar|data\.tar) entries=([1-9][0-9]*) bytes=([1-9][0-9]*) sha256=([a-fA-F0-9]{64})", line)
+            if not match or match[1] in seen:
+                return False
+            path = image / match[1]
+            if not regular(path) or path.stat().st_size != int(match[3]):
+                return False
+            seen.add(match[1])
+        return seen == {"root.tar", "data.tar"}
+    except (OSError, ValueError, UnicodeError):
+        return False
 
 
 def _symlink_supported(folder):

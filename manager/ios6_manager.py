@@ -109,6 +109,7 @@ STR = {
         "st_restore_act_fail": "Không khôi phục được thông tin kích hoạt",
         "st_restore_act_fail_sub": "iOS 6 đã được ghi nhưng chưa có activation record. Chạy lại bước khôi phục khi máy đã boot xong.",
         "st_done": "Xong. iOS 6 đã chạy trên máy.",
+        "st_build_storage_sub": "Bộ cài chưa đủ. Dựng mới cần ít nhất 30 GiB trống; hãy đổi ổ hoặc dọn đủ dung lượng.",
         "st_fail": "Có lỗi xảy ra", "st_fail_sub": "Xem thông báo rồi bấm Thử lại.",
         "st_usb_stall": "Đang chờ thiết bị nhận lại USB. Giữ nguyên cáp, không tắt ứng dụng.",
         "sub_usb_reenum": "Đang chờ USB nhận lại iPhone sau khi chuyển chế độ.",
@@ -279,6 +280,7 @@ STR = {
         "st_restore_act_fail": "Could not restore the activation information",
         "st_restore_act_fail_sub": "iOS 6 is written but has no activation record yet. Run the restore step again once the device has booted.",
         "st_done": "Done. iOS 6 is running on the device.",
+        "st_build_storage_sub": "Existing install files are incomplete. A new build needs at least 30 GiB free; choose another drive or free space.",
         "st_fail": "Something went wrong", "st_fail_sub": "Read the message and press Try again.",
         "st_usb_stall": "Waiting for the device to reconnect over USB. Keep the cable connected.",
         "sub_usb_reenum": "Waiting for the iPhone to reconnect after switching modes.",
@@ -2834,7 +2836,11 @@ class App(tk.Tk):
 
         # build
         if start_idx <= 1:
-            built = all(os.path.exists(os.path.join(ROOT, p)) for p in ("boot/iBEC.img4", "work/rootfs/image/root.tar"))
+            built = workspace.resume_image_ready(ROOT)
+            if not built and not workspace.inspect(ROOT, backing=workspace.backing_directory(ROOT))["ready"]:
+                self._log("BUILD_STORAGE_BLOCKED: new build needs 30 GiB; existing artifacts incomplete")
+                fail("prepare", "st_fail", "st_build_storage_sub", resume_key="build")
+                return
             if built:
                 for k in ("prepare", "iboot", "kernel", "rootfs"):
                     self._ui(lambda kk=k: st.mark(kk, "done"))

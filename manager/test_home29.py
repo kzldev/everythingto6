@@ -158,6 +158,27 @@ class Home29Tests(unittest.TestCase):
             with self.assertRaises(OSError):
                 workspace.create(manager.ROOT, manager.ROOT)
 
+    def test_completed_build_can_resume_below_thirty_without_new_workspace(self):
+        import hashlib
+        with tempfile.TemporaryDirectory(prefix="resume-image-test-", dir=manager.ROOT) as folder:
+            root = Path(folder)
+            (root / "boot").mkdir()
+            for name in ("iBSS.img4", "iBEC.img4", "iBEC.full.img4", "DeviceTree.img4", "kernel.stage1.img4", "kernel.stage2.img4", "kernel.stage3.img4"):
+                (root / "boot" / name).write_bytes(b"boot")
+            image = root / "work/rootfs/image"; image.mkdir(parents=True)
+            records = []
+            for name in ("root.tar", "data.tar"):
+                payload = b"mock archive"; (image / name).write_bytes(payload)
+                records.append(f"{name} entries=1 bytes={len(payload)} sha256={hashlib.sha256(payload).hexdigest()}")
+            (image / "manifest.txt").write_text("\n".join(records) + "\n")
+            self.assertTrue(workspace.resume_image_ready(root))
+            with patch.object(workspace.shutil, "disk_usage", return_value=SimpleNamespace(free=13*workspace.GIB)):
+                self.assertTrue(gate._disk_dep(root, True).ok)
+                self.assertFalse(workspace.inspect(root)["ready"])
+                (image / "data.tar").write_bytes(b"incomplete")
+                self.assertFalse(workspace.resume_image_ready(root))
+                self.assertFalse(gate._disk_dep(root, True).ok)
+
     def test_storage_blocks_when_write_probe_fails(self):
         with patch.object(workspace.shutil, "disk_usage", return_value=SimpleNamespace(free=40 * workspace.GIB)), \
              patch.object(workspace, "write_probe", side_effect=PermissionError("denied")):

@@ -76,6 +76,15 @@ def _disk_dep(root, vi):
     except OSError:
         return Dep("disk", "Không kiểm tra được ổ làm việc. Hãy đổi ổ/thư mục.", ok=False)
     location = f"Ổ đang dùng: {status['volume']} · {status['path']}"
+    if workspace.resume_image_ready(root):
+        enough = status["writable"] and status["free"] >= workspace.RESUME_GIB
+        reserve = max(0., workspace.RESUME_GIB - status["free"])
+        msg = (f"{location}\nCòn trống {status['free']:.1f} GiB. Bộ cài có sẵn; cần dự phòng {workspace.RESUME_GIB} GiB để tiếp tục, không dựng lại.")
+        if not status["writable"]:
+            msg += " Không ghi được."
+        elif reserve > 0:
+            msg += f" Cần thêm {reserve:.1f} GiB."
+        return Dep("disk", msg, raw=f"resume=true free={status['free']:.1f} GiB writable={status['writable']}", ok=enough)
     capacity = f"Còn trống {status['free']:.1f} GB — cần ít nhất 30 GB."
     if not status["writable"]:
         detail = f"{location}\n{capacity} Không ghi được. Hãy chọn thư mục khác."
