@@ -15,6 +15,8 @@ git archive HEAD | tar -x -C "$APP/Contents/Resources/ios6-manager"
 RES="$APP/Contents/Resources/ios6-manager"
 test -x "$RES/launch.sh"
 test -f "$RES/manager/workspace.py"
+test -f "$RES/manager/assets/app-icon.icns"
+cp "$RES/manager/assets/app-icon.icns" "$APP/Contents/Resources/AppIcon.icns"
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   test -f "$RES/$file" || { echo "Missing workspace source in Mac artifact: $file" >&2; exit 1; }
@@ -29,6 +31,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <key>CFBundleExecutable</key><string>launcher</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1.0</string>
+<key>CFBundleIconFile</key><string>AppIcon.icns</string>
 <key>LSMinimumSystemVersion</key><string>10.13</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

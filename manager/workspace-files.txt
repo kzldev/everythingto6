@@ -44,6 +44,9 @@ linux/build-appimage.sh
 linux/ios6-manager.desktop
 linux/ios6-manager.svg
 make_release.sh
+manager/assets/app-icon.icns
+manager/assets/app-icon.png
+manager/assets/app-icon.svg
 manager/gate.py
 manager/ramdisk.py
 manager/gate_text.py
