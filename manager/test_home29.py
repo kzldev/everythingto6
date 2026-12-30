@@ -115,6 +115,14 @@ class Home29Tests(unittest.TestCase):
         self.assertLess(source.index("verify_flash_mounts ||"), source.index('echo "writing root.tar'))
         self.assertLess(source.index('block partitions missing'), source.index('/bin/dd if=/dev/zero'))
 
+    def test_release_workspace_contains_flash_streamer_and_preflights_it(self):
+        root = Path(manager.ROOT)
+        manifest = (root / "manager/workspace-files.txt").read_text().splitlines()
+        self.assertIn("tools/stream-progress.py", manifest)
+        self.assertTrue((root / "tools/stream-progress.py").is_file())
+        script = (root / "flash-ios6.sh").read_text()
+        self.assertLess(script.index("FLASH_SOURCE_MISSING:"), script.index("R_stable_open ||"))
+
     def test_archive_stream_telemetry_preserves_bytes(self):
         import subprocess
         import sys

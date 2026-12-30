@@ -112,6 +112,7 @@ tools/setup-macos.sh
 tools/skeuse.sh
 tools/skeuse_cli.py
 tools/ssh.sh
+tools/stream-progress.py
 tools/ssh6.sh
 tools/tcr.py
 tools/tcrval.py

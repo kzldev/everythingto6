@@ -7,6 +7,9 @@ trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" | cut -c1-200; echo "Stop her
 P=$(cd "$(dirname "$0")" && pwd); cd "$P"; . tools/ssh.sh; IMG=$P/work/rootfs/image; W=$P/work/flash/gpt; mkdir -p "$W"
 GPT() { python3 -I third_party/Skeuse/tools/skeuse_gpt.py "$@"; }
 YES=--yes
+# Refuse even before opening SSH if the archive streamer is not packaged.
+[ -s "$P/tools/stream-progress.py" ] || { echo "FLASH_SOURCE_MISSING: stream-progress.py missing; no device write attempted"; exit 1; }
+python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$P/tools/stream-progress.py" || { echo "FLASH_SOURCE_MISSING: stream-progress.py invalid; no device write attempted"; exit 1; }
 for t in root.tar data.tar manifest.txt; do [ -s "$IMG/$t" ] || { echo "missing $IMG/$t: run build-rootfs.sh"; exit 1; }; done
 [ -s work/flash/CHECK_OK ] || { echo "storage check not accepted yet (./boot-ssh.sh check, ./disk-check.sh)"; exit 1; }
 echo "verifying the image"; while read -r f _ _ h; do [ "$(sha256sum "$IMG/$f" | cut -d' ' -f1)" = "${h#sha256=}" ] || { echo "$f is damaged"; exit 1; }; done < "$IMG/manifest.txt"
