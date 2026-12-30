@@ -172,6 +172,8 @@ STR = {
         "sub_transfer_wait": "Đang chờ dữ liệu được tiếp nhận; giữ nguyên cáp, không tắt ứng dụng.",
         "sub_flash_verify": "Đang xác minh dữ liệu trên iPhone; không rút cáp.",
         "sub_flash_complete": "Đã xác minh và ghi xong; đang khởi động lại thiết bị.",
+        "st_flash_mount_fail": "Không thể gắn phân vùng iOS 6",
+        "st_flash_mount_fail_sub": "Đã dừng trước khi chuyển root.tar hoặc data.tar. Phân vùng có thể đã được định dạng; không bấm cài lại khi chưa kiểm tra chi tiết kỹ thuật.",
         "st_flash_transport_fail": "Kết nối ghi iOS 6 đã dừng",
         "st_flash_transport_fail_sub": "Công cụ đã dừng; dữ liệu có thể chưa ghi đủ. Xem chi tiết kỹ thuật trước khi thử lại. Không tự tiếp tục hoặc rút cáp khi app còn đang ghi.",
         "sub_ssh_replug": "Chưa thấy SSH sau 60 giây — rút cáp USB cắm lại (nên cắm thẳng vào máy tính), rồi đợi thêm ít phút.",
@@ -340,6 +342,8 @@ STR = {
         "sub_transfer_wait": "Waiting for data to be accepted. Keep the cable connected and app open.",
         "sub_flash_verify": "Verifying data on iPhone; do not unplug.",
         "sub_flash_complete": "Write and verification completed; rebooting device.",
+        "st_flash_mount_fail": "Unable to mount iOS 6 partitions",
+        "st_flash_mount_fail_sub": "Stopped before transferring root.tar or data.tar. Partitions may already be formatted; do not retry until technical details have been checked.",
         "st_flash_transport_fail": "iOS 6 write connection stopped",
         "st_flash_transport_fail_sub": "The tool stopped; data may be incomplete. Review technical details before retrying. Do not automatically resume or unplug while the app is writing.",
         "sub_ssh_replug": "No SSH after 60 seconds — unplug and replug the USB cable (straight into the Mac), then wait a little longer.",
@@ -2444,6 +2448,14 @@ class App(tk.Tk):
             label = ("Dữ liệu nguồn " if self.st.lang == "vi" else "Source data ") + part + ".tar"
             self._ui(lambda: self.st.set_status(sub=text, pct=percent, pct_label=label, mode="run", stop=None))
             return
+        if low.startswith("manager_flash_mount_fail:"):
+            self._last_failure_kind = "flash_mount"
+            self._ssh_wait_t0 = None
+            self._flash_transfer = None
+            self._flash_verifying = False
+            self._touch_status()
+            self._ui(lambda: self.st.set_status(sub=self.T("st_flash_mount_fail_sub"), pct=None, pct_label="", stop=None))
+            return
         if low == "manager_flash_verify" or low.startswith("root entries"):
             self._ssh_wait_t0 = None
             self._flash_transfer = None
@@ -2719,6 +2731,8 @@ class App(tk.Tk):
     SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
 
     def _dfu_fail_keys(self):
+        if self._last_failure_kind == "flash_mount":
+            return "st_flash_mount_fail", "st_flash_mount_fail_sub"
         if self._last_failure_kind == "flash_transport":
             return "st_flash_transport_fail", "st_flash_transport_fail_sub"
         if self._last_failure_kind == "usb_reenum":
@@ -2794,7 +2808,10 @@ class App(tk.Tk):
                 st.set_status(self.T("st_err_hdr"), self.T("st_err_hdr_sub"), mode="err", stop=None)
                 st.finish(False)
                 rk = resume_key if resume_key is not None else key
-                self._show_retry(title, sub, lambda: self._setup_flow(confirm=False, resume_from=rk))
+                if title == "st_flash_mount_fail":
+                    self._show_retry(title, sub, button_label=self.T("close"))
+                else:
+                    self._show_retry(title, sub, lambda: self._setup_flow(confirm=False, resume_from=rk))
             self._ui(apply)
 
         # activation save (skipped once the user opted in for a bypassed device, kept for the whole run)

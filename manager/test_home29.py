@@ -94,6 +94,26 @@ class Home29Tests(unittest.TestCase):
         emit("SSH_TRANSPORT_UNAVAILABLE: no verified forwarding, no write attempted")
         self.assertEqual(app._last_failure_kind, "flash_transport")
         self.assertEqual(manager.App._dfu_fail_keys(app)[0], "st_flash_transport_fail")
+        emit("MANAGER_FLASH_MOUNT_FAIL: expected HFS volumes not mounted; no archive sent")
+        self.assertEqual(app._last_failure_kind, "flash_mount")
+        self.assertEqual(manager.App._dfu_fail_keys(app)[0], "st_flash_mount_fail")
+        self.assertIsNone(state.pct)
+
+    def test_mount_guard_rejects_missing_or_wrong_volumes(self):
+        import subprocess
+        source = Path(manager.ROOT, "flash-ios6.sh").read_text()
+        func = source.split("verify_flash_mounts() {", 1)[1].split("\n}\n", 1)[0]
+        cmd = 'R(){ printf "%s\\n" "$MOCK_MOUNTS"; }; verify_flash_mounts(){' + func + '\n}; verify_flash_mounts'
+        import os
+        root = "/dev/disk0s2 on /mnt1 (hfs, local)"
+        data = "/dev/disk0s1 on /mnt2 (hfs, local)"
+        for mounts, expected in [(root + "\n" + data, 0), (root, 1), (data, 1),
+                                 (root.replace("hfs", "apfs") + "\n" + data, 1),
+                                 (root.replace("disk0s2", "disk0s1") + "\n" + data, 1)]:
+            result = subprocess.run(["/bin/bash", "-c", cmd], env=dict(os.environ, MOCK_MOUNTS=mounts), capture_output=True)
+            self.assertEqual(result.returncode, expected, mounts)
+        self.assertLess(source.index("verify_flash_mounts ||"), source.index('echo "writing root.tar'))
+        self.assertLess(source.index('block partitions missing'), source.index('/bin/dd if=/dev/zero'))
 
     def test_archive_stream_telemetry_preserves_bytes(self):
         import subprocess
@@ -168,7 +188,8 @@ class Home29Tests(unittest.TestCase):
             (source / "launch.sh").write_text("source")
             (source / "old-data.txt").write_text("not copied")
             (selected / "existing.txt").write_text("not touched")
-            new = workspace.create(source, selected)
+            with patch.object(workspace.shutil, "disk_usage", return_value=SimpleNamespace(free=40 * workspace.GIB)):
+                new = workspace.create(source, selected)
             self.assertEqual((new / "launch.sh").read_text(), "source")
             self.assertFalse((new / "old-data.txt").exists())
             self.assertEqual((selected / "existing.txt").read_text(), "not touched")

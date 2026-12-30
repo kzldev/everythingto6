@@ -56,18 +56,35 @@ esac
 
 NROOT=$(awk '/^root.tar/{sub("entries=","",$2); print $2}' "$IMG/manifest.txt")
 NDATA=$(awk '/^data.tar/{sub("entries=","",$2); print $2}' "$IMG/manifest.txt")
-R /bin/sh -s <<'EOF'
+# Never format without both raw and block device nodes, and never stream an
+# archive merely because the remote shell reported success. Some ramdisk
+# shells may continue after mount_hfs fails; verify the actual mount table.
+R /bin/sh -s <<'EOF' || { echo "MANAGER_FLASH_MOUNT_FAIL: preparation or mount failed; no archive sent"; exit 1; }
 set -e
-[ -c /dev/rdisk0s1 ] && [ -c /dev/rdisk0s2 ] || { echo "disk0s1/disk0s2 missing: reboot the ramdisk after run 1"; exit 1; }
-if /bin/ls /dev/disk1s1 >/dev/null 2>&1; then echo "an APFS container is attached; reboot the ramdisk"; exit 1; fi
-for m in /mnt1 /mnt2; do /sbin/umount $m 2>/dev/null || true; [ -d $m ] || /bin/mkdir $m; done
-/bin/dd if=/dev/zero of=/dev/rdisk0s2 bs=1048576 count=8 2>/dev/null
-/bin/dd if=/dev/zero of=/dev/rdisk0s1 bs=1048576 count=8 2>/dev/null
-/sbin/newfs_hfs -s -v SkeuSE_Root /dev/rdisk0s2
-/sbin/newfs_hfs -s -J -v Data /dev/rdisk0s1
-/sbin/mount_hfs /dev/disk0s2 /mnt1
-/sbin/mount_hfs /dev/disk0s1 /mnt2
+fail_mount() { echo "MANAGER_FLASH_MOUNT_FAIL: $1"; exit 1; }
+[ -c /dev/rdisk0s1 ] && [ -c /dev/rdisk0s2 ] || fail_mount "raw partitions missing; reboot ramdisk"
+[ -b /dev/disk0s1 ] && [ -b /dev/disk0s2 ] || fail_mount "block partitions missing; reboot ramdisk"
+if /bin/ls /dev/disk1s1 >/dev/null 2>&1; then fail_mount "APFS container attached; reboot ramdisk"; fi
+for m in /mnt1 /mnt2; do
+  /sbin/umount "$m" 2>/dev/null || true
+  [ -d "$m" ] || /bin/mkdir -p "$m" || fail_mount "mount directory missing"
+  [ -d "$m" ] || fail_mount "mount directory unavailable"
+done
+/bin/dd if=/dev/zero of=/dev/rdisk0s2 bs=1048576 count=8 2>/dev/null || fail_mount "root partition preparation failed"
+/bin/dd if=/dev/zero of=/dev/rdisk0s1 bs=1048576 count=8 2>/dev/null || fail_mount "data partition preparation failed"
+/sbin/newfs_hfs -s -v SkeuSE_Root /dev/rdisk0s2 || fail_mount "root formatting failed"
+/sbin/newfs_hfs -s -J -v Data /dev/rdisk0s1 || fail_mount "data formatting failed"
+/sbin/mount_hfs /dev/disk0s2 /mnt1 || fail_mount "root mount failed"
+/sbin/mount_hfs /dev/disk0s1 /mnt2 || fail_mount "data mount failed"
 EOF
+verify_flash_mounts() {
+  local mounts
+  mounts=$(R /sbin/mount) || return 1
+  printf '%s\n' "$mounts" | grep -Eq '^/dev/disk0s2 on /mnt1[[:space:]]+\(hfs[,)]' || return 1
+  printf '%s\n' "$mounts" | grep -Eq '^/dev/disk0s1 on /mnt2[[:space:]]+\(hfs[,)]' || return 1
+}
+verify_flash_mounts || { echo "MANAGER_FLASH_MOUNT_FAIL: expected HFS volumes not mounted; no archive sent"; exit 1; }
+echo "MANAGER_FLASH_MOUNTS_READY"
 echo "writing root.tar ($(du -h "$IMG/root.tar" | cut -f1))..."
 python3 tools/stream-progress.py root "$IMG/root.tar" | gzip -1 -c | R "cd /mnt1 && /usr/bin/gunzip -c | /usr/bin/tar --numeric-owner -xpf -"
 echo "writing data.tar..."
