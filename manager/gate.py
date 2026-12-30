@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import workspace
 
 
@@ -98,6 +99,54 @@ def _usb_dep(irc, vi):
                state="wait")
 
 
+SKEUSE_REF = "d1459a9"
+SKEUSE_URL = "https://github.com/KiwiOnGit/Skeuse"
+SKEUSE_REQUIRED = ("tools/port_kernel_n71.py", "tools/patch_kernelcache_p28.py", "tools/hfsx.py",
+                   "tools/overlay.py", "tools/build_flash_image.py", "tools/vfdecrypt.py")
+
+
+def skeuse_ready(root):
+    dest = os.path.join(root, "third_party", "Skeuse")
+    if not all(os.path.isfile(os.path.join(dest, f)) for f in SKEUSE_REQUIRED):
+        return False
+    rc, rev = _run(["git", "-C", dest, "rev-parse", "HEAD"])
+    return rc == 0 and rev.strip().startswith(SKEUSE_REF)
+
+
+def _skeuse_dep(root):
+    ready = skeuse_ready(root)
+    return Dep("skeuse_source", "Đã có mã nguồn Skeuse (" + SKEUSE_REF + ")" if ready else
+               "Thiếu mã nguồn Skeuse đúng phiên bản " + SKEUSE_REF + " — bấm Cài trước khi tải/build.",
+               raw=os.path.join(root, "third_party", "Skeuse"), ok=ready,
+               fix=None if ready else lambda: _install_skeuse(root))
+
+
+def _install_skeuse(root):
+    # Only install when the user presses Cài on this gate row.
+    parent = os.path.join(root, "third_party")
+    dest = os.path.join(parent, "Skeuse")
+    if skeuse_ready(root):
+        return True, "Skeuse is ready"
+    if os.path.lexists(dest):
+        return False, "Thư mục Skeuse đã tồn tại nhưng không đúng phiên bản/thiếu file. Không ghi đè: " + dest
+    try:
+        os.makedirs(parent, exist_ok=True)
+        stage = tempfile.mkdtemp(prefix="Skeuse-new-", dir=parent)
+        env = dict(os.environ)
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        subprocess.run(["git", "clone", "--no-checkout", "--filter=blob:none", SKEUSE_URL, stage],
+                       env=env, check=True, capture_output=True, timeout=900)
+        subprocess.run(["git", "-C", stage, "checkout", "--detach", SKEUSE_REF],
+                       env=env, check=True, capture_output=True, timeout=900)
+        rc, rev = _run(["git", "-C", stage, "rev-parse", "HEAD"])
+        if rc != 0 or not rev.strip().startswith(SKEUSE_REF) or not all(os.path.isfile(os.path.join(stage, f)) for f in SKEUSE_REQUIRED):
+            return False, "Skeuse không đủ file hoặc sai commit; chưa đưa vào workspace."
+        os.rename(stage, dest)
+        return True, "Skeuse " + SKEUSE_REF + " đã sẵn sàng"
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "Cài mã nguồn Skeuse không thành công (" + type(exc).__name__ + "). Kiểm tra mạng rồi thử lại."
+
+
 def check_macos(root, kit):
     out = []
     brew = _brew()
@@ -131,6 +180,7 @@ def check_macos(root, kit):
     ok, raw = _venv_deps(root)
     out.append(Dep("pydeps", "Thư viện Python của dự án đã có" if ok else "Thiếu thư viện Python (venv)", raw=raw, ok=ok,
                    fix=None if ok else (lambda: _run_setup(root))))
+    out.append(_skeuse_dep(root))
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out
@@ -164,6 +214,7 @@ def check_linux(root, kit):
     out.append(Dep("clang", "clang + make đã có" if clang else "Thiếu clang + make",
                    raw=f"{shutil.which('clang')} {shutil.which('make')}", ok=clang,
                    fix=None if clang else (lambda: _linux_apt("clang make"))))
+    out.append(_skeuse_dep(root))
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out

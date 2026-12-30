@@ -190,6 +190,9 @@ STR = {
         "gate_unknown_device": "máy của bạn",
         "dep_brew": "Homebrew", "dep_python_tk": "Python có giao diện (Tk)", "dep_xcode": "Công cụ biên dịch của macOS (Xcode CLT)",
         "dep_ldid": "ldid (ký app)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Thư viện Python (pyimg4, pymobiledevice3)",
+        "dep_skeuse_source": "Mã nguồn Skeuse (d1459a9)", "source_missing_title": "Thiếu mã nguồn Skeuse",
+        "source_missing_sub": "Chưa ghi gì vào iPhone. Quay về cổng Chuẩn bị, bấm Cài tại hàng Mã nguồn Skeuse, rồi mở lại luồng cài. Các tệp đã tải vẫn được giữ.",
+        "back_gate": "Về cổng chuẩn bị",
         "dep_disk": "Dung lượng ổ đĩa trống", "dep_usb": "Kết nối USB / DFU", "dep_pkg": "Công cụ gói cài đặt",
         "dep_usbmuxd": "usbmuxd", "dep_libimobiledevice": "libimobiledevice", "dep_udev": "Quyền USB (udev)", "dep_clang": "clang",
     },
@@ -338,6 +341,9 @@ STR = {
         "gate_unknown_device": "your device",
         "dep_brew": "Homebrew", "dep_python_tk": "Python with GUI (Tk)", "dep_xcode": "macOS build tools (Xcode CLT)",
         "dep_ldid": "ldid (app signing)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Python libraries (pyimg4, pymobiledevice3)",
+        "dep_skeuse_source": "Skeuse source (d1459a9)", "source_missing_title": "Skeuse source is missing",
+        "source_missing_sub": "Nothing has been written to the iPhone. Return to the preparation gate, install Skeuse source and restart the setup flow. Existing downloads remain.",
+        "back_gate": "Back to preparation",
         "dep_disk": "Free disk space", "dep_usb": "USB / DFU connection", "dep_pkg": "Package tools",
         "dep_usbmuxd": "usbmuxd", "dep_libimobiledevice": "libimobiledevice", "dep_udev": "USB permissions (udev)", "dep_clang": "clang",
     },
@@ -2124,6 +2130,15 @@ class App(tk.Tk):
         self._render()
 
     # ------------------------------------------------------------ navigation
+    def _back_to_gate(self):
+        if self.st.running():
+            return
+        self.st.screen = "gate"
+        self.st.device_key = None
+        self.st.reset_flow()
+        self._built_key = None
+        self._render()
+
     def _back_to_picker(self):
         if self.st.running():
             return
@@ -2582,6 +2597,9 @@ class App(tk.Tk):
     def _setup_flow(self, confirm=True, resume_from=None):
         if self.st.running():
             return
+        if not gatemod.skeuse_ready(ROOT):
+            self._show_retry("source_missing_title", "source_missing_sub", self._back_to_gate, button_label=self.T("back_gate"))
+            return
         if confirm and not self._confirm_erase_two_layer():
             return
         steps = [
@@ -2858,13 +2876,13 @@ class App(tk.Tk):
         ui.RoundButton(row, th, self.T("cancel"), lambda: d2.done(False), "quiet").pack(side="right", padx=(0, 8))
         return bool(d2.show())
 
-    def _show_retry(self, title_key, sub_key, action=None):
+    def _show_retry(self, title_key, sub_key, action=None, button_label=None):
         th = self.theme
         d = Sheet(self, self.T(title_key), 460)
         d.text(self.T(sub_key))
         d.esc_value = False
         row = d.row()
-        ui.RoundButton(row, th, self.T("retry"), lambda: d.done(True), "primary").pack(side="right")
+        ui.RoundButton(row, th, button_label or self.T("retry"), lambda: d.done(True), "primary").pack(side="right")
         ui.RoundButton(row, th, self.T("cancel"), lambda: d.done(False), "quiet").pack(side="right", padx=(0, 8))
         if d.show() and action is not None:
             action()

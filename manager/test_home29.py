@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import unittest
 import tempfile
 import workspace
+import gate
 from unittest.mock import patch
 
 import ios6_manager as manager
@@ -114,6 +115,14 @@ class Home29Tests(unittest.TestCase):
             self.assertEqual((new / "launch.sh").read_text(), "source")
             self.assertFalse((new / "old-data.txt").exists())
             self.assertEqual((selected / "existing.txt").read_text(), "not touched")
+
+    def test_skeuse_source_is_a_blocking_gate_dependency(self):
+        with tempfile.TemporaryDirectory(prefix="skeuse-gate-test-", dir=manager.ROOT) as name:
+            dep = gate._skeuse_dep(name)
+            self.assertFalse(dep.ok)
+            self.assertTrue(dep.blocking)
+            self.assertIsNotNone(dep.fix)
+            self.assertFalse(Path(name, "third_party").exists())
 
     def test_manual_flash_cannot_pass_cancelled_erase_confirmation(self):
         calls = []
