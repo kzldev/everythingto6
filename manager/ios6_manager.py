@@ -164,6 +164,16 @@ STR = {
         "elapsed": "đã chạy {t}", "sub_wait_ssh": "Đang chờ SSH trên máy…", "sub_ssh_ok": "Đã có SSH — đang kiểm tra dung lượng…",
         "sub_ssh_fail": "Không lên SSH", "sub_pwn_ok": "Đã pwn xong, chuẩn bị gửi iBSS…",
         "sub_sending": "Đang gửi {what} lên máy…",
+        "sub_ssh_retry": "Đang thử lại kết nối SSH — giữ nguyên cáp, chưa phải lỗi dừng.",
+        "sub_ssh_long_wait": "Đang chờ SSH lâu hơn dự kiến. Giữ nguyên cáp, chờ công cụ hoàn tất.",
+        "sub_transport_ready": "Đã xác nhận cầu SSH. Đang chuẩn bị ghi dữ liệu, không rút cáp.",
+        "sub_transfer": "Đã truyền nguồn {part}.tar: {done} / {total} MiB · {speed} · ETA {eta}. Không rút cáp.",
+        "sub_transfer_done": "Đã truyền nguồn {part}.tar; đang chờ xác nhận từ thiết bị. Không rút cáp.",
+        "sub_transfer_wait": "Đang chờ dữ liệu được tiếp nhận; giữ nguyên cáp, không tắt ứng dụng.",
+        "sub_flash_verify": "Đang xác minh dữ liệu trên iPhone; không rút cáp.",
+        "sub_flash_complete": "Đã xác minh và ghi xong; đang khởi động lại thiết bị.",
+        "st_flash_transport_fail": "Kết nối ghi iOS 6 đã dừng",
+        "st_flash_transport_fail_sub": "Công cụ đã dừng; dữ liệu có thể chưa ghi đủ. Xem chi tiết kỹ thuật trước khi thử lại. Không tự tiếp tục hoặc rút cáp khi app còn đang ghi.",
         "sub_ssh_replug": "Chưa thấy SSH sau 60 giây — rút cáp USB cắm lại (nên cắm thẳng vào máy tính), rồi đợi thêm ít phút.",
         "sub_port62078": "Máy chưa mở được cổng 62078 — thử đổi cổng USB khác hoặc cáp khác, rồi đợi thêm.",
         "st_port_fail": "Không nối được SSH: kẹt cổng 62078",
@@ -322,6 +332,16 @@ STR = {
         "elapsed": "running {t}", "sub_wait_ssh": "Waiting for SSH on the device…", "sub_ssh_ok": "SSH is up — checking storage…",
         "sub_ssh_fail": "SSH did not come up", "sub_pwn_ok": "pwn done, sending iBSS…",
         "sub_sending": "Sending {what} to the device…",
+        "sub_ssh_retry": "Retrying SSH connection — keep the cable connected; this is not a terminal error.",
+        "sub_ssh_long_wait": "SSH is taking longer than expected. Keep the cable connected while the tool finishes.",
+        "sub_transport_ready": "SSH forwarding confirmed. Preparing to write data; keep the cable connected.",
+        "sub_transfer": "Source {part}.tar: {done} / {total} MiB · {speed} · ETA {eta}. Do not unplug.",
+        "sub_transfer_done": "Source {part}.tar sent; waiting for device confirmation. Do not unplug.",
+        "sub_transfer_wait": "Waiting for data to be accepted. Keep the cable connected and app open.",
+        "sub_flash_verify": "Verifying data on iPhone; do not unplug.",
+        "sub_flash_complete": "Write and verification completed; rebooting device.",
+        "st_flash_transport_fail": "iOS 6 write connection stopped",
+        "st_flash_transport_fail_sub": "The tool stopped; data may be incomplete. Review technical details before retrying. Do not automatically resume or unplug while the app is writing.",
         "sub_ssh_replug": "No SSH after 60 seconds — unplug and replug the USB cable (straight into the Mac), then wait a little longer.",
         "sub_port62078": "The device did not open port 62078 yet — try another USB port or cable, then wait a little longer.",
         "st_port_fail": "SSH is not reachable: port 62078 is stuck",
@@ -906,6 +926,8 @@ class App(tk.Tk):
         self._bypass = False
         self._ssh_wait_t0 = None
         self._ssh_hinted = False
+        self._flash_transfer = None
+        self._flash_verifying = False
         self._last_ssh_failed = False
         self._last_failure_kind = None
         self.dev = DEVICES[0]
@@ -2248,11 +2270,17 @@ class App(tk.Tk):
                 self._stalled = True
                 if st.screen == "device" and st.running():
                     phase = st.steps[st.active]["phase"] if st.active is not None and st.steps else ""
-                    st.set_status(sub=self.T("st_usb_stall" if phase in ("dfu", "flash", "boot") else "st_stall"))
+                    if self._flash_transfer:
+                        st.set_status(sub=self.T("sub_transfer_wait"))
+                    elif self._flash_verifying:
+                        st.set_status(sub=self.T("sub_flash_verify"))
+                    else:
+                        st.set_status(sub=self.T("st_usb_stall" if phase in ("dfu", "flash", "boot") else "st_stall"))
             if (self._ssh_wait_t0 is not None and not self._ssh_hinted
+                    and self.proc is not None and not self._flash_transfer and not self._flash_verifying
                     and time.time() - self._ssh_wait_t0 > 60 and st.screen == "device"):
                 self._ssh_hinted = True
-                st.set_status(sub=self.T("sub_ssh_replug"))
+                st.set_status(sub=self.T("sub_ssh_long_wait"))
             self.after(40, self._pump)
         except tk.TclError:
             pass
@@ -2295,6 +2323,11 @@ class App(tk.Tk):
     # ==================================================================== spawn / status
     def _spawn(self, cmd, env=None, on_line=None):
         self._cur_cmd = " ".join(cmd)
+        self._ssh_wait_t0 = None
+        self._ssh_hinted = False
+        self._flash_transfer = None
+        self._flash_verifying = False
+        self._touch_status()
         self._log(f"$ {' '.join(cmd)}")
         e = dict(os.environ)
         e["KIT"] = kit_dir_from_config()
@@ -2330,6 +2363,12 @@ class App(tk.Tk):
         finally:
             rc = p.wait()
             self.proc = None
+            if rc and (self._flash_transfer or self._flash_verifying) and self._cur_cmd.startswith("./flash-ios6.sh"):
+                self._last_failure_kind = "flash_transport"
+            self._ssh_wait_t0 = None
+            self._ssh_hinted = False
+            self._flash_transfer = None
+            self._flash_verifying = False
         return rc
 
     def _touch_status(self):
@@ -2386,6 +2425,50 @@ class App(tk.Tk):
                 self._ui(lambda: self.st.set_status(sub=text, pct=value, pct_label=label))
             return
         low = s.lower()
+        transfer = re.fullmatch(r"MANAGER_TRANSFER\|(root|data)\|(\d+)\|(\d+)\|(\d+)\|(-?\d+)", s)
+        if transfer:
+            part = transfer.group(1)
+            done, total, speed, eta = map(int, transfer.groups()[1:])
+            if total <= 0 or done > total or eta < -1:
+                return
+            self._ssh_wait_t0 = None
+            self._ssh_hinted = False
+            self._flash_transfer = part
+            self._flash_verifying = False
+            self._touch_status()
+            percent = 100 * done / total
+            rate = f"{speed / 1048576:.1f} MiB/s" if speed else "…"
+            left = f"{eta // 60:02d}:{eta % 60:02d}" if eta >= 0 else "…"
+            text = self.T("sub_transfer_done", part=part) if done == total else self.T(
+                "sub_transfer", part=part, done=f"{done / 1048576:.1f}", total=f"{total / 1048576:.1f}", speed=rate, eta=left)
+            label = ("Dữ liệu nguồn " if self.st.lang == "vi" else "Source data ") + part + ".tar"
+            self._ui(lambda: self.st.set_status(sub=text, pct=percent, pct_label=label, mode="run", stop=None))
+            return
+        if low == "manager_flash_verify" or low.startswith("root entries"):
+            self._ssh_wait_t0 = None
+            self._flash_transfer = None
+            self._flash_verifying = True
+            self._touch_status()
+            self._ui(lambda: self.st.set_status(sub=self.T("sub_flash_verify"), pct=None, pct_label="", mode="run", stop=None))
+            return
+        if low.startswith("flashed."):
+            self._ssh_wait_t0 = None
+            self._flash_transfer = None
+            self._flash_verifying = False
+            self._touch_status()
+            self._ui(lambda: self.st.set_status(sub=self.T("sub_flash_complete"), pct=None, pct_label="", mode="run", stop=None))
+            return
+        if low.startswith("ssh_transport_ready:"):
+            self._ssh_wait_t0 = None
+            self._ssh_hinted = False
+            self._touch_status()
+            self._ui(lambda: self.st.set_status(sub=self.T("sub_transport_ready"), pct=None, pct_label="", mode="run", stop=None))
+            return
+        if low.startswith(("ssh_transport_unavailable:", "ssh_transport_lost:", "manager_transfer_failed:")):
+            self._last_failure_kind = "flash_transport"
+            self._ssh_wait_t0 = None
+            self._touch_status()
+            return
         if low.startswith("usb_reenumerating:"):
             self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
             self._sub_only("sub_usb_reenum")
@@ -2405,7 +2488,11 @@ class App(tk.Tk):
             self._status("st_need_dfu", "st_need_dfu_sub")
             return
         if "kex_exchange_identification" in low or "connection reset by peer" in low or "connection refused" in low:
-            self._status("st_usb", "st_usb_sub")
+            # Socket probes may fail before another socket succeeds. Never mark
+            # the whole phase failed until the subprocess exits nonzero.
+            self._touch_status()
+            if not getattr(self, "_flash_transfer", None) and not getattr(self, "_flash_verifying", False):
+                self._sub_only("sub_ssh_retry")
             return
         if low.startswith("pwn_confirmed:") or "now you can boot untrusted images" in low:
             self._sub_only("sub_pwn_ok")
@@ -2416,9 +2503,12 @@ class App(tk.Tk):
             self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
             self._sub_only("sub_wait_ssh")
             return
-        if low == "ssh is up":
+        if re.match(r"^ssh is up(?: after \d+(?:\.\d+)?s)?$", low) or low.startswith(">> springboard restarted:"):
             self._ssh_wait_t0 = None
-            self._sub_only("sub_ssh_ok")
+            self._ssh_hinted = False
+            self._touch_status()
+            if not low.startswith(">> springboard restarted:"):
+                self._sub_only("sub_ssh_ok")
             return
         if "62078" in low:
             self._last_failure_kind = "port62078"
@@ -2629,6 +2719,8 @@ class App(tk.Tk):
     SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
 
     def _dfu_fail_keys(self):
+        if self._last_failure_kind == "flash_transport":
+            return "st_flash_transport_fail", "st_flash_transport_fail_sub"
         if self._last_failure_kind == "usb_reenum":
             return "st_usb_reenum_fail", "st_usb_reenum_fail_sub"
         if self._last_failure_kind == "port62078":

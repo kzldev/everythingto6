@@ -69,10 +69,11 @@ for m in /mnt1 /mnt2; do /sbin/umount $m 2>/dev/null || true; [ -d $m ] || /bin/
 /sbin/mount_hfs /dev/disk0s1 /mnt2
 EOF
 echo "writing root.tar ($(du -h "$IMG/root.tar" | cut -f1))..."
-gzip -1 -c "$IMG/root.tar" | R "cd /mnt1 && /usr/bin/gunzip -c | /usr/bin/tar --numeric-owner -xpf -"
+python3 tools/stream-progress.py root "$IMG/root.tar" | gzip -1 -c | R "cd /mnt1 && /usr/bin/gunzip -c | /usr/bin/tar --numeric-owner -xpf -"
 echo "writing data.tar..."
-gzip -1 -c "$IMG/data.tar" | R "cd /mnt2 && /usr/bin/gunzip -c | /usr/bin/tar --numeric-owner -xpf -"
+python3 tools/stream-progress.py data "$IMG/data.tar" | gzip -1 -c | R "cd /mnt2 && /usr/bin/gunzip -c | /usr/bin/tar --numeric-owner -xpf -"
 
+echo "MANAGER_FLASH_VERIFY"
 R /bin/sh -s "$NROOT" "$NDATA" <<'EOF'
 set -e
 X='^\./(\.journal|\.journal_info_block|\.fseventsd|\.Trashes)(/|$)'

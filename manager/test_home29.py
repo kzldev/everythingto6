@@ -54,6 +54,63 @@ class Home29Tests(unittest.TestCase):
         self.assertEqual(state.pct, 100)
         self.assertIn("sẵn sàng", state.sub)
 
+    def test_flash_source_transfer_progress_and_verification_are_distinct(self):
+        state = State()
+        state.start_flow("test", [("dfu1", "Flash", "dfu", "")], "Title", "")
+        state.enter("dfu1")
+        app = SimpleNamespace(st=state, _touch_status=lambda: None, _ui=lambda f: f(),
+                              _ssh_wait_t0=10, _ssh_hinted=True, _flash_transfer=None,
+                              _flash_verifying=False, _last_failure_kind=None)
+        app.T = lambda key, **kw: manager.App.T(app, key, **kw)
+        app._sub_only = lambda key, **kw: manager.App._sub_only(app, key, **kw)
+        emit = lambda line: manager.App._status_from_line(app, line)
+        emit("SSH is up after 7s")
+        self.assertIsNone(app._ssh_wait_t0)
+        self.assertFalse(app._ssh_hinted)
+        emit("kex_exchange_identification: read: Connection reset by peer")
+        self.assertEqual(state.mode, "run")
+        self.assertIn("thử lại", state.sub)
+        self.assertNotIn("rút cáp USB cắm lại", state.sub)
+        emit("SSH_TRANSPORT_READY: task")
+        self.assertIn("cầu SSH", state.sub)
+        emit("MANAGER_TRANSFER|root|524288|1048576|262144|2")
+        self.assertEqual(state.pct, 50)
+        self.assertIn("ETA 00:02", state.sub)
+        self.assertIn("root.tar", state.pct_label)
+        emit("MANAGER_TRANSFER|root|1048576|1048576|262144|0")
+        self.assertEqual(state.pct, 100)
+        self.assertIn("chờ xác nhận", state.sub)
+        self.assertEqual(state.mode, "run")
+        emit("MANAGER_TRANSFER|data|0|1048576|0|-1")
+        self.assertEqual(state.pct, 0)
+        self.assertIn("data.tar", state.pct_label)
+        emit("MANAGER_FLASH_VERIFY")
+        self.assertIsNone(state.pct)
+        self.assertIn("xác minh", state.sub)
+        self.assertTrue(app._flash_verifying)
+        emit("Flashed. Rebooting the ramdisk")
+        self.assertFalse(app._flash_verifying)
+        self.assertIn("ghi xong", state.sub)
+        emit("SSH_TRANSPORT_UNAVAILABLE: no verified forwarding, no write attempted")
+        self.assertEqual(app._last_failure_kind, "flash_transport")
+        self.assertEqual(manager.App._dfu_fail_keys(app)[0], "st_flash_transport_fail")
+
+    def test_archive_stream_telemetry_preserves_bytes(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory(prefix="transfer-test-", dir=manager.ROOT) as name:
+            fixture = Path(name) / "mock.tar"
+            payload = bytes(range(256)) * 4096
+            fixture.write_bytes(payload)
+            proc = subprocess.run([sys.executable, str(Path(manager.ROOT, "tools", "stream-progress.py")),
+                                   "root", str(fixture)], capture_output=True, timeout=10)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, payload)
+            lines = proc.stderr.decode().splitlines()
+            self.assertEqual(lines[0], f"MANAGER_TRANSFER|root|0|{len(payload)}|0|-1")
+            self.assertEqual(lines[-1].split("|")[:4], ["MANAGER_TRANSFER", "root", str(len(payload)), str(len(payload))])
+            self.assertEqual(lines[-1].split("|")[-1], "0")
+
     def test_wrong_card_blocks_and_names_connected_and_requested_models(self):
         dialog_text = []
         class FakeSheet:
