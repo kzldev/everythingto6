@@ -10,6 +10,8 @@ YES=--yes
 for t in root.tar data.tar manifest.txt; do [ -s "$IMG/$t" ] || { echo "missing $IMG/$t: run build-rootfs.sh"; exit 1; }; done
 [ -s work/flash/CHECK_OK ] || { echo "storage check not accepted yet (./boot-ssh.sh check, ./disk-check.sh)"; exit 1; }
 echo "verifying the image"; while read -r f _ _ h; do [ "$(sha256sum "$IMG/$f" | cut -d' ' -f1)" = "${h#sha256=}" ] || { echo "$f is damaged"; exit 1; }; done < "$IMG/manifest.txt"
+trap R_stable_close EXIT
+R_stable_open || { echo "SSH forwarding unavailable before flash; stop and reconnect device."; exit 1; }
 [ "$(R '/usr/sbin/sysctl -n hw.machine' | tr -d '\r')" = iPhone6,1 ] || { echo "not the iPhone 5s"; exit 1; }
 R '[ -c /dev/rdisk0 ] && /usr/bin/sw_vers -productVersion' | grep -q '^12\.' || { echo "not the iOS 12 SSH ramdisk"; exit 1; }
 R '/usr/sbin/sysctl -n kern.bootargs' | grep -q 'nand-enable-reformat=1' || { echo "ramdisk is in check mode: use ./boot-ssh.sh install"; exit 1; }
