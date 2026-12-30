@@ -23,9 +23,7 @@ echo "[1/6] iBSS"
 ok=0
 for i in 1 2 3; do "$B/irecovery" -f iBSS.img4 && ok=1 && break; sleep 1; done
 [ "$ok" = 1 ] || { echo "iBSS upload failed: replug the phone in DFU mode and try again"; exit 1; }
-for i in $(seq 30); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; sleep 1; done; sleep 1
-echo "[2/6] iBEC ($M)"; "$B/irecovery" -f iBEC.$M.img4 || true
-for i in $(seq 60); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; [ "$i" = 60 ] && { echo "iBEC did not come up; replug and retry from DFU"; exit 1; }; sleep 1; done; sleep 2
+echo "[2/6] iBEC ($M)"; send_5s_ibec "iBEC.$M.img4"
 echo "[3/6] ramdisk (140 MB)"; "$B/irecovery" -f RestoreRamdisk.img4; "$B/irecovery" -c ramdisk
 echo "[4/6] DeviceTree"; "$B/irecovery" -f DeviceTree.img4; "$B/irecovery" -c devicetree
 echo "[5/6] Trustcache"; "$B/irecovery" -f Trustcache.img4; "$B/irecovery" -c firmware

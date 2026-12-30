@@ -21,9 +21,7 @@ grep -q 'MODE: DFU' <<<"$q" || { echo "The phone is not in DFU mode."; exit 1; }
 grep -qi 'CPID: 0x8960' <<<"$q" && grep -qi 'n51ap' <<<"$q" || { echo "Not an iPhone6,1 (n51ap), refusing."; exit 1; }
 if [ "${SKIP_PWN:-0}" != 1 ]; then pwn_phone; fi
 echo "[1/4] iBSS"; "$B/irecovery" -f iBSS.img4
-for i in $(seq 30); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; sleep 1; done; sleep 1
-echo "[2/4] iBEC"; "$B/irecovery" -f $IB || true
-for i in $(seq 60); do "$B/irecovery" -q 2>/dev/null | grep -q 'MODE: Recovery' && break; [ "$i" = 60 ] && { echo "iBEC did not come up; replug the cable and retry from DFU"; exit 1; }; sleep 1; done; sleep 2
+echo "[2/4] iBEC"; send_5s_ibec "$IB"
 # The secure coprocessor's nonce of this boot: get-sep.sh needs it for a ticket that is valid until the phone restarts (Touch ID).
 sn=$("$B/irecovery" -q 2>/dev/null | sed -n 's/^SNON: *//p' | tr -d ' \r') || sn=; [ -z "$sn" ] || { (umask 077; echo "$sn" > sep-nonce.txt); echo "SEP nonce saved to boot/sep-nonce.txt"; }
 [ -z "$RD" ] || { echo "[3/4] iOS 6 ramdisk"; "$B/irecovery" -f "$RD"; "$B/irecovery" -c ramdisk; }

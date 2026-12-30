@@ -110,6 +110,10 @@ STR = {
         "st_restore_act_fail_sub": "iOS 6 đã được ghi nhưng chưa có activation record. Chạy lại bước khôi phục khi máy đã boot xong.",
         "st_done": "Xong. iOS 6 đã chạy trên máy.",
         "st_fail": "Có lỗi xảy ra", "st_fail_sub": "Xem thông báo rồi bấm Thử lại.",
+        "st_usb_stall": "Đang chờ thiết bị nhận lại USB. Giữ nguyên cáp, không tắt ứng dụng.",
+        "sub_usb_reenum": "Đang chờ USB nhận lại iPhone sau khi chuyển chế độ.",
+        "st_usb_reenum_fail": "Mất kết nối USB khi chuyển iBSS / iBEC",
+        "st_usb_reenum_fail_sub": "Chưa hoàn thành bước boot. Giữ nguyên bộ cài. Nếu máy không nhận, cắm lại cáp iPhone (không rút ổ làm việc), đưa máy về DFU theo hướng dẫn rồi bấm Thử lại.",
         "st_stall": "Đang chờ công cụ xử lý; trên ổ ngoài có thể mất hàng chục phút. Không tắt ứng dụng.",
         "st_need_dfu": "Đưa máy về DFU để tiếp tục.",
         "st_need_dfu_sub": "Giữ Power + Home khoảng 10 giây, thả Power, giữ Home khoảng 10 giây nữa.",
@@ -264,6 +268,10 @@ STR = {
         "st_restore_act_fail_sub": "iOS 6 is written but has no activation record yet. Run the restore step again once the device has booted.",
         "st_done": "Done. iOS 6 is running on the device.",
         "st_fail": "Something went wrong", "st_fail_sub": "Read the message and press Try again.",
+        "st_usb_stall": "Waiting for the device to reconnect over USB. Keep the cable connected.",
+        "sub_usb_reenum": "Waiting for the iPhone to reconnect after switching modes.",
+        "st_usb_reenum_fail": "USB disconnected during iBSS / iBEC handoff",
+        "st_usb_reenum_fail_sub": "Boot did not complete. Keep the existing build. If the device is not detected, reconnect the iPhone cable (not the work drive), enter DFU as instructed and press Try again.",
         "st_stall": "Waiting for the build tool; external drives can take tens of minutes. Keep the app open.",
         "st_need_dfu": "Put the device back into DFU mode to continue.",
         "st_need_dfu_sub": "Hold Power + Home for about 10 s, release Power, keep Home about 10 s more.",
@@ -2239,7 +2247,8 @@ class App(tk.Tk):
                     and time.time() - self._status_ts > 30):
                 self._stalled = True
                 if st.screen == "device" and st.running():
-                    st.set_status(sub=self.T("st_stall"))
+                    phase = st.steps[st.active]["phase"] if st.active is not None and st.steps else ""
+                    st.set_status(sub=self.T("st_usb_stall" if phase in ("dfu", "flash", "boot") else "st_stall"))
             if (self._ssh_wait_t0 is not None and not self._ssh_hinted
                     and time.time() - self._ssh_wait_t0 > 60 and st.screen == "device"):
                 self._ssh_hinted = True
@@ -2377,6 +2386,17 @@ class App(tk.Tk):
                 self._ui(lambda: self.st.set_status(sub=text, pct=value, pct_label=label))
             return
         low = s.lower()
+        if low.startswith("usb_reenumerating:"):
+            self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
+            self._sub_only("sub_usb_reenum")
+            self._touch_status()
+            return
+        if low.startswith(("usb_reenumeration_timeout:", "ibec_transfer_failed:")):
+            self._last_failure_kind = "usb_reenum"
+            self._ui(lambda: self.st.set_status(pct=None, pct_label=""))
+            self._sub_only("st_usb_reenum_fail_sub")
+            self._touch_status()
+            return
         if "gaster pwn did not finish" in low or "the phone is not in dfu mode" in low:
             self._last_failure_kind = "pwn"
             self._status("st_dfu_fail", "st_dfu_fail_sub")
@@ -2609,6 +2629,8 @@ class App(tk.Tk):
     SETUP_ORDER = ["save_act", "build", "dfu1", "dfu2", "dfu3", "restore_act"]
 
     def _dfu_fail_keys(self):
+        if self._last_failure_kind == "usb_reenum":
+            return "st_usb_reenum_fail", "st_usb_reenum_fail_sub"
         if self._last_failure_kind == "port62078":
             return "st_port_fail", "st_port_fail_sub"
         if self._last_failure_kind == "ssh" or self._ssh_wait_t0 is not None:

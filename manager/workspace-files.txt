@@ -100,6 +100,7 @@ tools/n0ir.sh
 tools/names_se.txt
 tools/patch_ramdisk_libs.py
 tools/platform.sh
+tools/usb_mode.py
 tools/port_fine.py
 tools/port_rootfs_5s.py
 tools/scan_data_refs.py

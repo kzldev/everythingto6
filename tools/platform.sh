@@ -14,6 +14,29 @@ require_ios_sdk() {
     [ -x "$TB/$file" ] || { echo "TOOLCHAIN_MISSING: Theos $file — install in Manager preparation gate"; return 1; }
   done
 }
+# Wait on the actual USB transition with a wall-clock deadline, not N potentially blocking queries.
+wait_5s_usb() {
+  local py="$P/venv/bin/python"
+  [ -x "$py" ] || py=python3
+  "$py" "$P/tools/usb_mode.py" "$B/irecovery" "$1" "$2"
+}
+# iBSS may still enumerate as DFU. Sending iBEC promptly follows the kit's existing handoff.
+# Never proceed to ramdisk/flash after a failed transfer.
+send_5s_ibec() {
+  local image=$1
+  sleep 1
+  if ! "$B/irecovery" -f "$image"; then
+    echo "USB_REENUMERATING: waiting for the already selected 5s to reconnect"
+    if ! wait_5s_usb any 20; then
+      echo "USB_REENUMERATION_TIMEOUT: device did not reconnect after iBSS"
+      return 1
+    fi
+    "$B/irecovery" -f "$image" || { echo "IBEC_TRANSFER_FAILED: unable to send iBEC"; return 1; }
+  fi
+  echo "USB_REENUMERATING: waiting for Recovery after iBEC"
+  wait_5s_usb Recovery 45 || { echo "USB_REENUMERATION_TIMEOUT: Recovery not found after iBEC"; return 1; }
+  sleep 2
+}
 # port_open N: something is listening on TCP port N on this machine
 port_open() { if [ "$(uname -s)" = Darwin ]; then lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; else ss -ltn | grep -q ":$1 "; fi; }
 # mfi_check: on Linux the apple_mfi_fastcharge module breaks USB while loaded

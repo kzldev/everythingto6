@@ -168,6 +168,18 @@ class Home29Tests(unittest.TestCase):
                     f.chmod(0o700)
                 self.assertTrue(gate.toolchain_ready())
 
+    def test_usb_mode_filters_wrong_model_and_accepts_transition(self):
+        import runpy
+        module = runpy.run_path(str(Path(manager.ROOT, "tools", "usb_mode.py")))
+        matches = module["matches"]
+        dfu = "MODE: DFU\nMODEL: n51ap\nCPID: 0x8960\n"
+        recovery = dfu.replace("DFU", "Recovery")
+        self.assertTrue(matches(dfu, "any"))
+        self.assertTrue(matches(recovery, "Recovery"))
+        self.assertFalse(matches(dfu, "Recovery"))
+        self.assertFalse(matches(dfu.replace("n51ap", "n69ap"), "any"))
+        self.assertFalse(matches("", "any"))
+
     def test_ramdisk_requires_all_seven_nonempty_components(self):
         with tempfile.TemporaryDirectory(prefix="ramdisk-gate-test-", dir=manager.ROOT) as name:
             folder = Path(name, "boot", "ssh")
