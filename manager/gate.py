@@ -4,6 +4,7 @@ Only real blockers stop the gate: a missing tool (with an install action) or a d
 full. The USB/DFU row is informational: it says whether a device is attached right now and never
 blocks, because the phone is only connected later, at the DFU step."""
 import os
+import json
 import shutil
 import subprocess
 import sys
@@ -148,9 +149,9 @@ def _install_skeuse(root):
         return False, "Cài mã nguồn Skeuse không thành công (" + type(exc).__name__ + "). Kiểm tra mạng rồi thử lại."
 
 
-SDK_NAME = "iPhoneOS9.3.sdk"
-SDK_URL = "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS9.3.sdk.tar.xz"
-SDK_REQUIRED = ("SDKSettings.plist", "usr/include/stdio.h", "usr/lib/libSystem.tbd",
+SDK_NAME = "iPhoneOS10.3.sdk"
+SDK_URL = "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS10.3.sdk.tar.xz"
+SDK_REQUIRED = ("SDKSettings.plist", "usr/include/stdio.h", "usr/lib/libSystem.tbd", "usr/lib/system/liblaunch.tbd",
                 "System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h")
 
 
@@ -172,8 +173,8 @@ def sdk_ready():
 
 def _sdk_dep():
     ready = sdk_ready()
-    detail = ("Đã có iPhoneOS 9.3 SDK" if ready else
-              "Thiếu iPhoneOS 9.3 SDK để dựng thành phần iOS 6. Bấm Cài (tải 5,37 MB từ Theos).")
+    detail = ("Đã có iPhoneOS 10.3 SDK" if ready else
+              "Thiếu iPhoneOS 10.3 SDK để dựng thành phần iOS 6. Bấm Cài (tải 7,49 MB từ Theos).")
     return Dep("ios_sdk", detail, raw=sdk_path(), ok=ready, fix=None if ready else _install_sdk)
 
 
@@ -181,7 +182,7 @@ def _install_sdk():
     # A user-initiated gate action: only create a new SDK, never overwrite an existing one.
     dest = sdk_path()
     if sdk_ready():
-        return True, "iPhoneOS 9.3 SDK ready"
+        return True, "iPhoneOS 10.3 SDK ready"
     if os.path.lexists(dest):
         return False, "SDK đã tồn tại nhưng thiếu tệp; không ghi đè: " + dest
     parent = os.path.dirname(dest)
@@ -199,7 +200,7 @@ def _install_sdk():
             if os.path.lexists(dest):
                 return False, "SDK xuất hiện trong lúc tải; không ghi đè."
             os.rename(unpacked, dest)
-        return True, "iPhoneOS 9.3 SDK đã sẵn sàng"
+        return True, "iPhoneOS 10.3 SDK đã sẵn sàng"
     except (OSError, subprocess.SubprocessError, tarfile.TarError) as exc:
         return False, "Cài SDK không thành công (" + type(exc).__name__ + "). Kiểm tra mạng và thử lại."
 
@@ -216,6 +217,78 @@ def _toolchain_dep(root):
     return Dep("theos_toolchain", "Bộ biên dịch Theos đã có" if ready else
                "Thiếu clang/ld/ldid trong bộ biên dịch Theos. Bấm Cài để chuẩn bị.",
                raw=theos_home(), ok=ready, fix=None if ready else lambda: _run_setup(root))
+
+
+def _sdk_fingerprint():
+    platform = "darwin/arm64" if sys.platform == "darwin" else "linux/iphone"
+    tools = os.path.join(theos_home(), "toolchain", platform, "bin")
+    paths = [os.path.join(tools, name) for name in ("clang", "ld")]
+    paths += [os.path.join(sdk_path(), member) for member in SDK_REQUIRED]
+    try:
+        return [[os.path.realpath(path), os.stat(path).st_size, os.stat(path).st_mtime_ns] for path in paths]
+    except OSError:
+        return None
+
+
+def _sdk_link_marker(root):
+    return os.path.join(root, "work", "sdk-link-check.json")
+
+
+def sdk_link_ready(root):
+    fingerprint = _sdk_fingerprint()
+    if not fingerprint:
+        return False
+    try:
+        with open(_sdk_link_marker(root), encoding="utf-8") as marker:
+            return json.load(marker) == {"probe": 1, "files": fingerprint}
+    except (OSError, ValueError):
+        return False
+
+
+def _sdk_link_dep(root):
+    ready = sdk_link_ready(root)
+    possible = sdk_ready() and toolchain_ready()
+    detail = ("Đã thử biên dịch và liên kết ARMv7s thành công" if ready else
+              "Cần thử bộ biên dịch với SDK trước khi dựng rootfs; có thể mất vài phút trên ổ ngoài." if possible else
+              "Cài SDK và bộ biên dịch trước khi kiểm thử.")
+    return Dep("sdk_link", detail, ok=ready,
+               fix=(lambda: _test_sdk_link(root)) if possible and not ready else None)
+
+
+def _test_sdk_link(root):
+    """Compile/link a synthetic library only. Never access an iPhone or install anything."""
+    if not sdk_ready() or not toolchain_ready():
+        return False, "Thiếu SDK hoặc bộ biên dịch."
+    platform = "darwin/arm64" if sys.platform == "darwin" else "linux/iphone"
+    tools = os.path.join(theos_home(), "toolchain", platform, "bin")
+    sdk = sdk_path()
+    start = _sdk_fingerprint()
+    try:
+        parent = os.path.join(root, "work")
+        os.makedirs(parent, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="sdk-probe-", dir=parent) as stage:
+            src = os.path.join(stage, "probe.c")
+            obj = os.path.join(stage, "probe.o")
+            out = os.path.join(stage, "probe.dylib")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write('#include <CoreFoundation/CoreFoundation.h>\n#include <stdio.h>\nlong probe(CFStringRef s) { return CFStringGetLength(s) + puts("SDK probe"); }\n')
+            for cmd in ([os.path.join(tools, "clang"), "-target", "armv7s-apple-ios6.0", "-isysroot", sdk, "-c", src, "-o", obj],
+                        [os.path.join(tools, "ld"), "-arch", "armv7s", "-dylib", "-ios_version_min", "6.0",
+                         "-syslibroot", sdk, "-install_name", "/usr/lib/libSDKProbe.dylib", "-o", out, obj,
+                         "-framework", "CoreFoundation", "-lSystem"]):
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+                if proc.returncode:
+                    lines = (proc.stderr or proc.stdout or "").strip().splitlines()
+                    return False, (" | ".join(lines[-2:]) or "Compiler returned an error")[-500:]
+            if not os.path.isfile(out) or os.path.getsize(out) < 100 or start != _sdk_fingerprint():
+                return False, "Bài thử không tạo được thư viện hợp lệ hoặc công cụ đã thay đổi."
+            marker = os.path.join(stage, "sdk-link-check.json")
+            with open(marker, "w", encoding="utf-8") as f:
+                json.dump({"probe": 1, "files": start}, f)
+            os.replace(marker, _sdk_link_marker(root))
+        return True, "Thử ARMv7s thành công"
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "Không hoàn thành bài thử biên dịch (" + type(exc).__name__ + ")."
 
 
 def check_macos(root, kit):
@@ -254,6 +327,7 @@ def check_macos(root, kit):
     out.append(_skeuse_dep(root))
     out.append(_toolchain_dep(root))
     out.append(_sdk_dep())
+    out.append(_sdk_link_dep(root))
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out
@@ -290,6 +364,7 @@ def check_linux(root, kit):
     out.append(_skeuse_dep(root))
     out.append(_toolchain_dep(root))
     out.append(_sdk_dep())
+    out.append(_sdk_link_dep(root))
     out.append(_disk_dep(root, None))
     out.append(_usb_dep(irc, None))
     return out
@@ -304,7 +379,7 @@ def _venv_deps(root):
     py = os.path.join(root, "venv", "bin", "python")
     if not os.path.isfile(py):
         return False, "venv/bin/python not found"
-    rc, out_txt = _run([py, "-c", "import pyimg4, numpy, capstone, unicorn, zstandard"])
+    rc, out_txt = _run([py, "-c", "import pyimg4, numpy, capstone, unicorn, zstandard"], timeout=60)
     if rc == 0:
         return True, os.path.realpath(py)
     return False, out_txt.strip().splitlines()[-1] if out_txt.strip() else py

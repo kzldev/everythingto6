@@ -3,7 +3,7 @@ stand-alone libraries with Skeuse's tools, plus our shim and shader service.  us
 import glob, os, re, shutil, struct, subprocess, sys, tempfile
 P = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SK = P + "/third_party/Skeuse/tools"; sys.path.insert(0, SK)
 IOS10, OUT = map(os.path.abspath, sys.argv[1:3]); CACHE = IOS10 + "/System/Library/Caches/com.apple.dyld/dyld_shared_cache_armv7s"
-TH = os.environ.get("THEOS", os.path.expanduser("~/theos")); BIN = TH + ("/toolchain/darwin/arm64/bin" if os.path.isdir(TH + "/toolchain/darwin/arm64/bin") else "/toolchain/linux/iphone/bin"); SDK = TH + "/sdks/iPhoneOS9.3.sdk"
+TH = os.environ.get("THEOS", os.path.expanduser("~/theos")); BIN = TH + ("/toolchain/darwin/arm64/bin" if os.path.isdir(TH + "/toolchain/darwin/arm64/bin") else "/toolchain/linux/iphone/bin"); SDK = TH + "/sdks/iPhoneOS10.3.sdk"
 tmp = tempfile.mkdtemp(); import atexit; atexit.register(shutil.rmtree, tmp, True); os.chdir(tmp); open("codesign", "w").write("#!/bin/sh\nexit 0\n"); os.chmod("codesign", 0o755); os.environ["PATH"] = tmp + ":" + os.environ["PATH"]
 import link_se_gpu_compat as L, extract_gles10 as X, rebuild_gpu_dyld_info as R, compact_gpu_dylib as K
 SHIM = b"/usr/lib/libA5sGPU.dylib"; ACC = b"/System/Library/PrivateFrameworks/AGXCompilerConnection.framework/AGXCompilerConnection"

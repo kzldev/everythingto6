@@ -6,9 +6,9 @@ if [ "$(uname -s)" = Darwin ]; then B=$K/bin/macos; TB=$TH/toolchain/darwin/arm6
 else B=$K/bin/linux/x86_64; TB=$TH/toolchain/linux/iphone/bin; fi
 # Preflight only: missing build tools must be installed via the preparation gate.
 require_ios_sdk() {
-  local sdk="$TH/sdks/iPhoneOS9.3.sdk" file
-  for file in SDKSettings.plist usr/include/stdio.h usr/lib/libSystem.tbd System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h; do
-    [ -f "$sdk/$file" ] || { echo "SDK_MISSING: iPhoneOS 9.3 SDK — install in Manager preparation gate"; return 1; }
+  local sdk="$TH/sdks/iPhoneOS10.3.sdk" file
+  for file in SDKSettings.plist usr/include/stdio.h usr/lib/libSystem.tbd usr/lib/system/liblaunch.tbd System/Library/Frameworks/CoreFoundation.framework/Headers/CoreFoundation.h; do
+    [ -f "$sdk/$file" ] || { echo "SDK_MISSING: iPhoneOS 10.3 SDK — install in Manager preparation gate"; return 1; }
   done
   for file in clang ld ldid; do
     [ -x "$TB/$file" ] || { echo "TOOLCHAIN_MISSING: Theos $file — install in Manager preparation gate"; return 1; }

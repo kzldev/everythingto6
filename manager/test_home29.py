@@ -143,6 +143,18 @@ class Home29Tests(unittest.TestCase):
                 self.assertTrue(gate.sdk_ready())
                 self.assertTrue(gate._sdk_dep().ok)
 
+    def test_sdk_link_proof_invalidated_if_toolchain_changes(self):
+        import json
+        with tempfile.TemporaryDirectory(prefix="sdk-proof-test-", dir=manager.ROOT) as name:
+            marker = Path(gate._sdk_link_marker(name))
+            marker.parent.mkdir()
+            self.assertFalse(gate.sdk_link_ready(name))
+            with patch.object(gate, "_sdk_fingerprint", return_value=[["sdk", 5, 1]]):
+                marker.write_text(json.dumps({"probe": 1, "files": [["sdk", 5, 1]]}))
+                self.assertTrue(gate.sdk_link_ready(name))
+            with patch.object(gate, "_sdk_fingerprint", return_value=[["sdk", 5, 2]]):
+                self.assertFalse(gate.sdk_link_ready(name))
+
     def test_toolchain_requires_all_three_executables(self):
         with tempfile.TemporaryDirectory(prefix="toolchain-gate-test-", dir=manager.ROOT) as name:
             with patch.object(gate, "theos_home", return_value=name):

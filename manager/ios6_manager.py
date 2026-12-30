@@ -190,8 +190,8 @@ STR = {
         "gate_unknown_device": "máy của bạn",
         "dep_brew": "Homebrew", "dep_python_tk": "Python có giao diện (Tk)", "dep_xcode": "Công cụ biên dịch của macOS (Xcode CLT)",
         "dep_ldid": "ldid (ký app)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Thư viện Python (pyimg4, pymobiledevice3)",
-        "dep_ios_sdk": "iPhoneOS 9.3 SDK", "dep_theos_toolchain": "Bộ biên dịch Theos",
-        "sdk_missing_title": "Thiếu SDK hoặc bộ biên dịch", "sdk_missing_sub": "Chưa ghi gì vào iPhone. Về cổng Chuẩn bị, cài SDK / bộ biên dịch còn thiếu. Các tệp đã tải vẫn được giữ.",
+        "dep_ios_sdk": "iPhoneOS 10.3 SDK", "dep_theos_toolchain": "Bộ biên dịch Theos", "dep_sdk_link": "Thử biên dịch và liên kết (ARMv7s)",
+        "sdk_missing_title": "Thiếu SDK hoặc bộ biên dịch", "sdk_missing_sub": "Chưa ghi gì vào iPhone. Về cổng Chuẩn bị, cài SDK / bộ biên dịch còn thiếu và bấm Kiểm thử. Các tệp đã tải vẫn được giữ.",
         "dep_skeuse_source": "Mã nguồn Skeuse (d1459a9)", "source_missing_title": "Thiếu mã nguồn Skeuse",
         "source_missing_sub": "Chưa ghi gì vào iPhone. Quay về cổng Chuẩn bị, bấm Cài tại hàng Mã nguồn Skeuse, rồi mở lại luồng cài. Các tệp đã tải vẫn được giữ.",
         "back_gate": "Về cổng chuẩn bị",
@@ -343,8 +343,8 @@ STR = {
         "gate_unknown_device": "your device",
         "dep_brew": "Homebrew", "dep_python_tk": "Python with GUI (Tk)", "dep_xcode": "macOS build tools (Xcode CLT)",
         "dep_ldid": "ldid (app signing)", "dep_kit": "Legacy iOS Kit", "dep_pydeps": "Python libraries (pyimg4, pymobiledevice3)",
-        "dep_ios_sdk": "iPhoneOS 9.3 SDK", "dep_theos_toolchain": "Theos toolchain",
-        "sdk_missing_title": "SDK or toolchain missing", "sdk_missing_sub": "Nothing has been written to the iPhone. Return to Preparation to install the missing SDK/toolchain; existing downloads remain.",
+        "dep_ios_sdk": "iPhoneOS 10.3 SDK", "dep_theos_toolchain": "Theos toolchain", "dep_sdk_link": "Compile and link test (ARMv7s)",
+        "sdk_missing_title": "SDK or toolchain missing", "sdk_missing_sub": "Nothing has been written to the iPhone. Return to Preparation to install the missing SDK/toolchain and run Verify; existing downloads remain.",
         "dep_skeuse_source": "Skeuse source (d1459a9)", "source_missing_title": "Skeuse source is missing",
         "source_missing_sub": "Nothing has been written to the iPhone. Return to the preparation gate, install Skeuse source and restart the setup flow. Existing downloads remain.",
         "back_gate": "Back to preparation",
@@ -1183,6 +1183,8 @@ class App(tk.Tk):
             data["detail"].config(text=detail, fg=th["text2"])
             if dep.fix:
                 lbl = self.T("retry") if getattr(self, "_gate_last_fail", None) == dep.key else self.T("install")
+                if dep.key == "sdk_link":
+                    lbl = "Kiểm thử" if self.st.lang == "vi" else "Verify"
                 button = ui.RoundButton(right, th, lbl, lambda d=dep: self._run_gate_fix(d), "secondary")
                 button.pack(side="right")
                 button.set_enabled(not any(d.busy for d in (self._gate_deps or [])))
@@ -2604,7 +2606,7 @@ class App(tk.Tk):
         if not gatemod.skeuse_ready(ROOT):
             self._show_retry("source_missing_title", "source_missing_sub", self._back_to_gate, button_label=self.T("back_gate"))
             return
-        if not gatemod.sdk_ready() or not gatemod.toolchain_ready():
+        if not gatemod.sdk_ready() or not gatemod.toolchain_ready() or not gatemod.sdk_link_ready(ROOT):
             self._show_retry("sdk_missing_title", "sdk_missing_sub", self._back_to_gate, button_label=self.T("back_gate"))
             return
         if confirm and not self._confirm_erase_two_layer():

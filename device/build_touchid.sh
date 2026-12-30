@@ -1,7 +1,7 @@
 #!/bin/bash
 # device/build_touchid.sh IOS10_ROOT OUT: Touch ID for iOS 6 on the 5s, built on Linux (Skeuse's tools/touchid/build_touchid.sh needs macOS).
 # Skeuse's sources are used as they are; the Apple parts (biometrickitd, AppleMesaLib) come from the iOS 10.2.1 root you extracted.
-S=$(cd "$(dirname "$0")" && pwd); . "$S/../tools/platform.sh"; set -e; cd "$S/.."; I=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); T=third_party/Skeuse/tools/touchid; B=$TB; SDK="$TH/sdks/iPhoneOS9.3.sdk"
+S=$(cd "$(dirname "$0")" && pwd); . "$S/../tools/platform.sh"; set -e; cd "$S/.."; I=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); T=third_party/Skeuse/tools/touchid; B=$TB; SDK="$TH/sdks/iPhoneOS10.3.sdk"
 R="python3 -I third_party/Skeuse/tools/ondevice/macho64_relink.py"; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 b64(){ "$B/clang" -target arm64-apple-ios10.0 -O1 -w -c "$1" -o "$D/o.o"; local out=$2; shift 2; "$B/ld" -arch arm64 -ios_version_min 10.0 -e _main -o "$out" "$D/o.o" "$@"; }
 b64 $T/daemon/skeuse_touchidd.c "$O/skeuse_touchidd" $T/daemon/{libSystem,libobjc,CoreFoundation}.tbd; $R "$O/skeuse_touchidd" /usr/lib/libSkeuSELog10.dylib; "$B/ldid" -S$T/daemon/touchidd.ents "$O/skeuse_touchidd"
