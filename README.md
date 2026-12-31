@@ -1,12 +1,35 @@
 # iOS 6 on the iPhone 5s
 
-iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone that shipped with iOS 7 — ported from [Skeuse](https://github.com/KiwiOnGit/Skeuse) and packaged for macOS.
+iOS 6.1.4 running natively on the iPhone 5s (iPhone6,1 / n51ap, A7), a phone that shipped with iOS 7 — ported from [Skeuse](https://github.com/KiwiOnGit/Skeuse) and packaged for macOS and Linux.
 
-| Picker (English) | Picker (Tiếng Việt) |
+**iOS 6 Manager** is the app that drives the whole job: pick the device, run the one-click setup, and follow every step in plain Vietnamese (English is one click away in the header). The raw tool log stays in a file behind "Xem chi tiết kỹ thuật" instead of scrolling past on the main screen.
+
+| Picker | Device screen |
 | --- | --- |
-| ![Picker, English](docs/picker.png) | ![Picker, Tiếng Việt](docs/picker-vi.png) |
-| **Boot screen (English)** | **Boot screen (Tiếng Việt)** |
-| ![Home, English](docs/home.png) | ![Home, Tiếng Việt](docs/home-vi.png) |
+| ![Device picker](docs/picker.png) | ![Device screen](docs/home.png) |
+| **Setup running — Build** | **Waiting for DFU** |
+| ![Build state](docs/state-build.png) | ![DFU state](docs/state-dfu.png) |
+| **Flash** | **First-use gate (macOS and Linux)** |
+| ![Flash state](docs/state-flash.png) | ![Dependency gate](docs/gate.png) |
+| **Done** | **Narrow window** |
+| ![Done dialog](docs/dialog-success.png) | ![Narrow window](docs/narrow.png) |
+
+Dark mode follows the system: ![Device picker, dark](docs/picker-dark.png)
+
+## First run
+
+The app checks its dependencies every time it opens (Python with Tk, Legacy iOS Kit, zstandard, free disk, USB/DFU access; on macOS also Homebrew, Xcode Command Line Tools; on Ubuntu apt, python3-tk, udev rules, usbmuxd). Anything missing shows a button to install just that item; nothing else runs until every line is green.
+
+## What the screen tells you
+
+- One source of truth: the stage column on the left, the headline, the step grid and the floating reminder all read the same state — there are no two counters disagreeing.
+- The step grid (Chuẩn bị, Build iBoot, Build kernel, Build rootfs, Kiểm tra bộ nhớ, Flash, Boot) shows where the work really is: a spinner on the running step, a green tick when it is done, dim when not reached yet, and a red mark on failure.
+- A single overall progress bar under the headline. Percentages appear only where the work is actually measurable (downloads, writes).
+- Exactly three DFU rounds for the 5s — 1/3 storage check and pass one, 2/3 pass two, 3/3 first boot — each named with its purpose. A failed DFU drops back to that same round and guides you through the button timing again; nothing is re-downloaded or rebuilt.
+- Activation is saved before anything is erased and restored at the end; if saving fails the run stops before the phone is wiped.
+- Popups appear only when a person has to do something (DFU timing, erase confirmation, retry after an error) and once at the end, when the phone really boots.
+
+## Read this first
 
 ## Read this first
 
